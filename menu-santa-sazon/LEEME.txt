@@ -1,0 +1,53 @@
+MENÚ WEB SANTA SAZÓN – CÓMO USARLO
+
+1. FOTOS: guarda la foto de cada plato dentro de la carpeta img/ con EXACTAMENTE estos nombres
+   (en minúscula, sin tildes, formato .jpg). Si falta una foto, la tarjeta muestra 'Foto próximamente'.
+   Recomendado: fotos horizontales (4:3), de máximo 300 KB cada una para que la página cargue rápido.
+
+   img/festin-paisa.jpg             → Festín Paisa
+   img/tipico-caribeno.jpg          → Típico Caribeño
+   img/desayuno-chicharron.jpg      → Desayuno con Chicharrón
+   img/desayuno-chorizo.jpg         → Desayuno con Chorizo
+   img/desayuno-res.jpg             → Desayuno con Carne de Res
+   img/desayuno-cerdo.jpg           → Desayuno con Carne de Cerdo
+   img/desayuno-pechuga.jpg         → Desayuno con Pechuga
+   img/desayuno-morcilla.jpg        → Desayuno con Morcilla
+   img/huevos-jamon.jpg             → Huevos con Jamón
+   img/huevos-alinos.jpg            → Huevos con Aliños
+   img/huevos-salchicha.jpg         → Huevos con Salchicha
+   img/huevos-tocineta.jpg          → Huevos con Tocineta
+   img/huevos-cacerola.jpg          → Huevos en Cacerola
+   img/huevos-solos.jpg             → Huevos Solos
+   img/omelette.jpg                 → Omelette Santa Sazón
+   img/calentado.jpg                → Calentado (adicional)
+   img/deditos-queso.jpg            → Deditos de Queso con Mermelada
+   img/montaditos.jpg               → Montaditos
+   img/volcan-solomito.jpg          → Volcán de Solomito (250 g)
+   img/churrasco.jpg                → Churrasco (250 g)
+   img/punta-anca.jpg               → Punta de Anca (250 g)
+   img/costillas-bbq.jpg            → Costillas en Salsa BBQ (370 g)
+   img/pechuga-plancha.jpg          → Filete de Pechuga a la Plancha (300 g)
+   img/pechuga-gratinada.jpg        → Filete de Pechuga Gratinada (300 g)
+   img/canon-cerdo.jpg              → Cañón de Cerdo a la Plancha (300 g)
+   img/lengua-criolla.jpg           → Lengua en Salsa Criolla (250 g)
+   img/carbonara-pechuga.jpg        → Carbonara Santa Sazón con Pechuga
+   img/carbonara-salmon.jpg         → Carbonara Santa Sazón con Salmón
+   img/bolognesa.jpg                → Pasta Bolognesa
+   img/pasta-camarones.jpg          → Pasta con Camarones
+   img/trucha-camarones.jpg         → Trucha con Camarones en Salsa Marinera
+   img/trucha-ajillo.jpg            → Trucha al Ajillo
+   img/salmon.jpg                   → Salmón
+   img/consome-bagre.jpg            → Consomé de Bagre Santa Sazón
+   img/sandwich.jpg                 → Sándwich Santa Sazón
+   img/burrito.jpg                  → Burrito
+   img/chuzo-pollo.jpg              → Chuzo de Pollo
+   img/cajita-chiquis.jpg           → Cajita Chiquis Santa Sazón
+
+   img/logo.png ya viene incluido (recortado de la imagen del menú del día). Si tienes el logo
+   original, reemplázalo con el mismo nombre: logo.png
+
+2. CAMBIAR PLATOS O PRECIOS: abre index.html con un editor (Bloc de notas o VS Code) y busca la parte
+   que dice 'MENÚ — EDITA AQUÍ'. Cada plato tiene nombre, precio, foto y desc. Los jugos están en JUGOS.
+   Los precios van sin puntos: 36000 (la página lo muestra como $36.000).
+
+3. PUBLICAR: sube la carpeta completa (index.html + img/) a Netlify Drop o GitHub Pages.

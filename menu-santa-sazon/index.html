@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Santa Sazón · Menú</title>
+<meta name="description" content="Menú de Santa Sazón Restaurante y Eventos. Comida colombiana en Abejorral e Itagüí (Mall Suramérica).">
+<meta property="og:title" content="Santa Sazón · Menú">
+<meta property="og:description" content="Especialistas en comida colombiana desde 2016. Mira nuestro menú y pide por WhatsApp.">
+<meta property="og:image" content="img/logo.png">
+<link rel="icon" href="img/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;1,500&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --vino:#5E0F12; --vino-2:#7A1A1E; --vino-3:#3F090B;
+    --crema:#F5EBDD; --crema-2:#FBF6EE; --oro:#C9A24B; --oro-2:#E2C47E;
+    --tinta:#2B1A16; --gris:#6E5B55;
+    --serif:"Playfair Display", Georgia, "Times New Roman", serif;
+    --sans:"DM Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --radio:18px;
+    --sombra:0 1px 2px rgba(60,10,12,.08), 0 10px 30px -12px rgba(60,10,12,.35);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth;scroll-padding-top:70px}
+  body{font-family:var(--sans);color:var(--tinta);background:var(--crema);line-height:1.5;-webkit-font-smoothing:antialiased}
+  img{display:block;max-width:100%}
+  a{color:inherit}
+
+  /* Textura sutil tipo lino */
+  .textura{
+    background-color:var(--vino);
+    background-image:
+      radial-gradient(ellipse at 20% 0%, rgba(255,255,255,.07), transparent 55%),
+      radial-gradient(ellipse at 100% 100%, rgba(0,0,0,.35), transparent 60%),
+      repeating-linear-gradient(45deg, rgba(255,255,255,.018) 0 2px, transparent 2px 5px),
+      repeating-linear-gradient(-45deg, rgba(0,0,0,.05) 0 2px, transparent 2px 5px);
+  }
+
+  /* ---------- Navegación ---------- */
+  .nav{position:sticky;top:0;z-index:50;color:var(--crema);box-shadow:0 6px 18px -8px rgba(0,0,0,.5)}
+  .nav-in{max-width:1100px;margin:0 auto;display:flex;align-items:center;gap:14px;padding:10px 16px}
+  .nav-logo{display:flex;align-items:center;gap:10px;text-decoration:none;flex-shrink:0}
+  .nav-logo img{width:38px;height:38px;object-fit:contain}
+  .nav-logo span{font-family:var(--serif);font-size:1.15rem;font-weight:700;white-space:nowrap}
+  .nav-logo span em{color:var(--oro-2);font-style:normal}
+  .nav-links{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;mask-image:linear-gradient(90deg,#000 88%,transparent)}
+  .nav-links::-webkit-scrollbar{display:none}
+  .nav-links a{flex-shrink:0;text-decoration:none;font-size:.85rem;font-weight:500;padding:7px 12px;border-radius:999px;color:rgba(245,235,221,.85);border:1px solid transparent;transition:.2s}
+  .nav-links a:hover,.nav-links a.activo{color:var(--vino-3);background:var(--oro-2)}
+
+  /* ---------- Portada ---------- */
+  .hero{position:relative;color:var(--crema);text-align:center;padding:56px 20px 70px;overflow:hidden}
+  .hero::before,.hero::after{content:"";position:absolute;inset:14px;border:1px solid rgba(201,162,75,.45);border-radius:6px;pointer-events:none}
+  .hero::after{inset:20px;border-color:rgba(201,162,75,.2)}
+  .hero-logo{width:min(230px,58vw);margin:0 auto 22px;filter:drop-shadow(0 14px 22px rgba(0,0,0,.45))}
+  .hero h1{font-family:var(--serif);font-weight:500;font-style:italic;font-size:clamp(1.15rem,3.6vw,1.6rem);color:var(--oro-2);letter-spacing:.3px}
+  .ornamento{display:flex;align-items:center;justify-content:center;gap:12px;margin:16px auto;color:var(--oro)}
+  .ornamento::before,.ornamento::after{content:"";height:1px;width:70px;background:linear-gradient(90deg,transparent,var(--oro))}
+  .ornamento::after{transform:scaleX(-1)}
+  .hero p{max-width:520px;margin:0 auto 26px;color:rgba(245,235,221,.85)}
+  .btn{display:inline-flex;align-items:center;gap:10px;font-family:var(--sans);font-weight:700;font-size:1rem;padding:14px 26px;border-radius:999px;border:0;cursor:pointer;text-decoration:none;
+       color:var(--vino-3);background:linear-gradient(180deg,var(--oro-2),var(--oro));box-shadow:0 10px 24px -8px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.5);transition:transform .15s}
+  .btn:hover{transform:translateY(-2px)}
+  .btn svg{width:20px;height:20px}
+  .hero-info{margin-top:22px;font-size:.85rem;color:rgba(245,235,221,.7)}
+
+  /* ---------- Secciones ---------- */
+  main{max-width:1100px;margin:0 auto;padding:0 16px 40px}
+  .seccion{padding:46px 0 10px}
+  .seccion-head{text-align:center;margin-bottom:26px}
+  .seccion-head .kicker{font-size:.75rem;letter-spacing:3px;text-transform:uppercase;color:var(--oro);font-weight:700}
+  .seccion-head h2{font-family:var(--serif);font-size:clamp(1.7rem,5vw,2.4rem);color:var(--vino);line-height:1.15;margin-top:4px}
+  .seccion-head .nota{max-width:560px;margin:10px auto 0;color:var(--gris);font-size:.95rem}
+  .seccion-head .ornamento{margin:12px auto 0}
+  .sub{font-family:var(--serif);font-size:1.3rem;color:var(--vino);margin:30px 0 14px;display:flex;align-items:center;gap:12px}
+  .sub::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--oro),transparent)}
+
+  .grid{display:grid;grid-template-columns:1fr;gap:18px}
+  @media (min-width:640px){.grid{grid-template-columns:1fr 1fr}}
+  @media (min-width:980px){.grid.tres{grid-template-columns:repeat(3,1fr)}}
+
+  /* ---------- Tarjeta ---------- */
+  .card{background:var(--crema-2);border-radius:var(--radio);overflow:hidden;box-shadow:var(--sombra);display:flex;flex-direction:column;border:1px solid rgba(201,162,75,.25);transition:transform .2s, box-shadow .2s}
+  .card:hover{transform:translateY(-3px);box-shadow:0 2px 4px rgba(60,10,12,.08),0 18px 38px -14px rgba(60,10,12,.45)}
+  .foto{position:relative;aspect-ratio:4/3;background:linear-gradient(135deg,#ead9c1,#d9c19f);overflow:hidden}
+  .foto img{width:100%;height:100%;object-fit:cover;transition:transform .5s}
+  .card:hover .foto img{transform:scale(1.04)}
+  .foto .ph{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:rgba(94,15,18,.55);font-size:.8rem;letter-spacing:1px;text-transform:uppercase}
+  .foto .ph svg{width:42px;height:42px;opacity:.6}
+  .foto.sin-foto img{display:none}
+  .foto.sin-foto .ph{display:flex}
+  .badge{position:absolute;top:12px;left:12px;background:var(--vino);color:var(--oro-2);font-size:.72rem;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:5px 10px;border-radius:999px;box-shadow:0 4px 10px rgba(0,0,0,.25)}
+  .card-body{padding:16px 18px 18px;display:flex;flex-direction:column;flex:1}
+  .card h3{font-family:var(--serif);font-size:1.18rem;color:var(--vino);line-height:1.25}
+  .card p{font-size:.92rem;color:var(--gris);margin-top:6px;flex:1}
+  .precio{display:flex;align-items:center;justify-content:space-between;margin-top:14px;padding-top:12px;border-top:1px dashed rgba(201,162,75,.6)}
+  .precio strong{font-family:var(--serif);font-size:1.25rem;color:#9C7A2C}
+  .precio small{font-size:.78rem;color:var(--gris)}
+
+  /* Especialidades: tarjeta grande */
+  .card.grande{grid-column:1/-1}
+  @media (min-width:760px){
+    .card.grande{flex-direction:row}
+    .card.grande .foto{flex:1.1;aspect-ratio:auto;min-height:320px}
+    .card.grande .card-body{flex:1;padding:30px;justify-content:center}
+    .card.grande h3{font-size:1.8rem}
+    .card.grande p{flex:0;font-size:1rem}
+  }
+  .card.grande.textura,.card.grande.textura h3{color:var(--crema)}
+  .card.grande.textura p{color:rgba(245,235,221,.8)}
+  .card.grande.textura .precio strong{color:var(--oro-2)}
+  .card.grande.textura .precio small{color:rgba(245,235,221,.7)}
+
+  /* Banda vinotinto (bebidas) */
+  .banda{margin-top:46px;padding:46px 16px;color:var(--crema)}
+  body{overflow-x:hidden}
+  .banda .seccion-head h2{color:var(--crema)}
+  .banda .seccion-head .nota{color:rgba(245,235,221,.75)}
+  .carta{max-width:720px;margin:0 auto;background:rgba(0,0,0,.18);border:1px solid rgba(201,162,75,.4);border-radius:var(--radio);padding:26px 22px;box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 20px 40px -20px rgba(0,0,0,.6)}
+  .precios-jugo{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-bottom:22px}
+  .precios-jugo span{border:1px solid var(--oro);border-radius:999px;padding:8px 16px;font-size:.95rem}
+  .precios-jugo b{font-family:var(--serif);color:var(--oro-2);font-size:1.1rem;margin-left:6px}
+  .lista-jugos{list-style:none;columns:2;column-gap:28px}
+  @media (min-width:640px){.lista-jugos{columns:3}}
+  .lista-jugos li{break-inside:avoid;padding:8px 0;border-bottom:1px dotted rgba(201,162,75,.35);display:flex;align-items:center;gap:10px;font-size:.98rem}
+  .lista-jugos li::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--oro);flex-shrink:0}
+
+  /* Contacto */
+  .contacto{display:grid;gap:18px;grid-template-columns:1fr}
+  @media (min-width:760px){.contacto{grid-template-columns:1fr 1fr 1fr}}
+  .info{background:var(--crema-2);border-radius:var(--radio);padding:22px;box-shadow:var(--sombra);border:1px solid rgba(201,162,75,.25)}
+  .info h3{font-family:var(--serif);color:var(--vino);font-size:1.25rem;margin-bottom:8px}
+  .info p,.info li{color:var(--gris);font-size:.95rem}
+  .info ul{list-style:none;display:grid;gap:6px}
+  .info li b{color:var(--tinta);font-weight:500}
+  .info .acciones{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+  .chip{display:inline-flex;align-items:center;gap:6px;font-size:.85rem;font-weight:500;text-decoration:none;padding:8px 14px;border-radius:999px;border:1px solid var(--oro);color:var(--vino);background:#fff}
+  .chip.lleno{background:var(--vino);color:var(--crema);border-color:var(--vino)}
+
+  footer{color:rgba(245,235,221,.75);text-align:center;padding:30px 16px 90px;font-size:.85rem}
+  footer img{width:70px;margin:0 auto 10px}
+
+  /* Botón flotante WhatsApp + selector de sede */
+  .flotante{position:fixed;right:16px;bottom:16px;z-index:60;width:58px;height:58px;border-radius:50%;border:0;cursor:pointer;background:#25D366;color:#fff;display:grid;place-items:center;box-shadow:0 10px 24px -6px rgba(0,0,0,.45)}
+  .flotante svg{width:30px;height:30px}
+  .modal{position:fixed;inset:0;z-index:70;background:rgba(30,5,6,.6);display:none;align-items:flex-end;justify-content:center;padding:16px}
+  .modal.abierto{display:flex}
+  .modal-box{background:var(--crema-2);border-radius:22px;padding:24px 20px;width:100%;max-width:400px;box-shadow:0 30px 60px -20px rgba(0,0,0,.6);text-align:center}
+  @media (min-width:640px){.modal{align-items:center}}
+  .modal-box h3{font-family:var(--serif);color:var(--vino);font-size:1.35rem}
+  .modal-box p{color:var(--gris);font-size:.92rem;margin:4px 0 16px}
+  .modal-box .btn{width:100%;justify-content:center;margin-top:10px}
+  .modal-box .cerrar{margin-top:12px;background:none;border:0;color:var(--gris);font:inherit;cursor:pointer;text-decoration:underline}
+</style>
+</head>
+<body>
+
+<!-- ============ NAVEGACIÓN ============ -->
+<nav class="nav textura" aria-label="Categorías del menú">
+  <div class="nav-in">
+    <a class="nav-logo" href="#inicio"><img src="img/logo.png" alt=""><span>Santa <em>Sazón</em></span></a>
+    <div class="nav-links" id="navLinks"></div>
+  </div>
+</nav>
+
+<!-- ============ PORTADA ============ -->
+<header class="hero textura" id="inicio">
+  <img class="hero-logo" src="img/logo.png" alt="Santa Sazón Restaurante y Eventos">
+  <h1>Especialistas en comida colombiana desde 2016</h1>
+  <div class="ornamento">✦</div>
+  <p>Sabor paisa hecho en familia, con amor, calidad y dedicación. Aquí la vida sabe mejor cuando se comparte.</p>
+  <button class="btn" data-whatsapp>
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.5 14.4c-.3-.1-1.7-.8-2-.9-.3-.1-.5-.1-.7.1-.2.3-.8.9-.9 1.1-.2.2-.3.2-.6.1-.3-.1-1.2-.5-2.3-1.4-.9-.8-1.4-1.7-1.6-2-.2-.3 0-.5.1-.6l.4-.5c.2-.2.2-.3.3-.5.1-.2 0-.4 0-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.4s1 2.8 1.2 3c.1.2 2 3.1 4.9 4.3 2.4 1 2.9.8 3.4.7.5-.1 1.7-.7 2-1.4.2-.7.2-1.2.2-1.4-.1-.1-.3-.2-.6-.3zM12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.6 0-3.1-.4-4.4-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2z"/></svg>
+    Pide por WhatsApp
+  </button>
+  <div class="hero-info">Abejorral · Itagüí (Mall Suramérica) · Domicilios en zonas cercanas</div>
+</header>
+
+<main id="menu"></main>
+
+<!-- ============ BEBIDAS ============ -->
+<section class="banda textura" id="bebidas">
+  <div class="seccion-head">
+    <div class="kicker">Para acompañar</div>
+    <h2>Jugos naturales</h2>
+    <div class="ornamento">✦</div>
+  </div>
+  <div class="carta">
+    <div class="precios-jugo"><span>En agua <b>$5.000</b></span><span>En leche <b>$7.000</b></span></div>
+    <ul class="lista-jugos" id="listaJugos"></ul>
+  </div>
+</section>
+
+<!-- ============ CONTACTO ============ -->
+<main>
+  <section class="seccion" id="contacto">
+    <div class="seccion-head">
+      <div class="kicker">Visítanos</div>
+      <h2>Sedes y horario</h2>
+      <div class="ornamento">✦</div>
+    </div>
+    <div class="contacto">
+      <div class="info">
+        <h3>Abejorral</h3>
+        <p>Cra. 51 #50-27</p>
+        <p>+57 321 751 1221</p>
+        <div class="acciones">
+          <a class="chip lleno" href="https://wa.me/573217511221" target="_blank" rel="noopener">WhatsApp</a>
+          <a class="chip" href="https://www.google.com/maps/search/?api=1&query=Santa+Saz%C3%B3n+Cra+51+%2350-27+Abejorral+Antioquia" target="_blank" rel="noopener">Cómo llegar</a>
+        </div>
+      </div>
+      <div class="info">
+        <h3>Itagüí · Suramérica</h3>
+        <p>Mall Suramérica</p>
+        <p>+57 323 561 1673</p>
+        <div class="acciones">
+          <a class="chip lleno" href="https://wa.me/573235611673" target="_blank" rel="noopener">WhatsApp</a>
+          <a class="chip" href="https://www.google.com/maps/search/?api=1&query=Mall+Suram%C3%A9rica+Itag%C3%BC%C3%AD" target="_blank" rel="noopener">Cómo llegar</a>
+        </div>
+      </div>
+      <div class="info">
+        <h3>Horario</h3>
+        <ul>
+          <li><b>Lunes a jueves</b><br>9:00 a.m. – 4:30 p.m.</li>
+          <li><b>Viernes</b><br>8:00 a.m. – 4:30 p.m.</li>
+          <li><b>Sábados, domingos y festivos</b><br>8:00 a.m. – 6:00 p.m.</li>
+        </ul>
+        <div class="acciones">
+          <a class="chip" href="https://instagram.com/restaurantesantasazon" target="_blank" rel="noopener">@restaurantesantasazon</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="textura">
+  <img src="img/logo.png" alt="">
+  Santa Sazón Restaurante y Eventos · Desde 2016<br>
+  Domicilios en zonas cercanas · Precios en pesos colombianos
+</footer>
+
+<button class="flotante" data-whatsapp aria-label="Pedir por WhatsApp">
+  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.5 14.4c-.3-.1-1.7-.8-2-.9-.3-.1-.5-.1-.7.1-.2.3-.8.9-.9 1.1-.2.2-.3.2-.6.1-.3-.1-1.2-.5-2.3-1.4-.9-.8-1.4-1.7-1.6-2-.2-.3 0-.5.1-.6l.4-.5c.2-.2.2-.3.3-.5.1-.2 0-.4 0-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.4s1 2.8 1.2 3c.1.2 2 3.1 4.9 4.3 2.4 1 2.9.8 3.4.7.5-.1 1.7-.7 2-1.4.2-.7.2-1.2.2-1.4-.1-.1-.3-.2-.6-.3zM12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.6 0-3.1-.4-4.4-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2z"/></svg>
+</button>
+
+<div class="modal" id="modalSede" role="dialog" aria-modal="true" aria-labelledby="tituloSede">
+  <div class="modal-box">
+    <h3 id="tituloSede">¿A qué sede quieres pedir?</h3>
+    <p>Te abrimos WhatsApp con la sede que elijas.</p>
+    <a class="btn" href="https://wa.me/573217511221?text=Hola%20Santa%20Saz%C3%B3n%2C%20quiero%20hacer%20un%20pedido%20%F0%9F%98%8B" target="_blank" rel="noopener">Abejorral</a>
+    <a class="btn" href="https://wa.me/573235611673?text=Hola%20Santa%20Saz%C3%B3n%2C%20quiero%20hacer%20un%20pedido%20%F0%9F%98%8B" target="_blank" rel="noopener">Itagüí · Mall Suramérica</a>
+    <button class="cerrar" id="cerrarSede">Cancelar</button>
+  </div>
+</div>
+
+<script>
+/* =====================================================================
+   MENÚ — EDITA AQUÍ
+   Para cambiar un plato, un precio o una descripción, edita esta lista.
+   "foto" es el nombre del archivo dentro de la carpeta img/.
+   Si la foto todavía no existe, la tarjeta muestra "Foto próximamente".
+   ===================================================================== */
+const MENU = [
+  { id:"especialidades", nav:"Especialidades", kicker:"Lo mejor de la casa", titulo:"Especialidades de la casa", grupos:[
+    { platos:[
+      { nombre:"Festín Paisa", precio:27000, foto:"festin-paisa.jpg", grande:true, badge:"Especialidad",
+        desc:"Fríjoles, arroz, ensalada, arepa, huevo frito, chicharrón, tajada de maduro, aguacate y la carne que elijas (cañón, pechuga, res o carne molida). La abundancia de nuestra tierra en un solo plato. ¿Te atreves a terminarlo?" },
+      { nombre:"Típico Caribeño", precio:null, foto:"tipico-caribeno.jpg", grande:true, oscuro:true, badge:"Próximamente",
+        desc:"Muy pronto en nuestra carta." }
+    ]}
+  ]},
+  { id:"desayunos", nav:"Desayunos", kicker:"Para empezar el día", titulo:"Desayunos", grupos:[
+    { sub:"Desayunos paisas", nota:"Todos se pueden acompañar con adición de huevos al gusto (solos, con aliños, jamón, maicitos, salchicha o tocineta) y calentado.", platos:[
+      { nombre:"Desayuno con Chicharrón", precio:15000, foto:"desayuno-chicharron.jpg", desc:"Chicharrón crocante y dorado, de los que suenan al morderlos. Pídelo con adición de huevos al gusto (solos, con aliños, jamón, maicitos, salchicha o tocineta) y calentado, y arranca el día como se debe en Antioquia." },
+      { nombre:"Desayuno con Chorizo", precio:15000, foto:"desayuno-chorizo.jpg", desc:"Chorizo jugoso y bien sazonado, recién salido de la plancha. Acompáñalo con adición de huevos a tu gusto y calentado para tener el sabor de la finca en tu mesa." },
+      { nombre:"Desayuno con Carne de Res", precio:15000, foto:"desayuno-res.jpg", desc:"Carne de res tierna y en su punto. Agrégale adición de huevos al gusto y calentado y tendrás energía de verdad para toda la jornada." },
+      { nombre:"Desayuno con Carne de Cerdo", precio:15000, foto:"desayuno-cerdo.jpg", desc:"Cerdo dorado por fuera y jugoso por dentro. Con adición de huevos y calentado es el desayuno completo que te deja listo para todo." },
+      { nombre:"Desayuno con Pechuga", precio:14000, foto:"desayuno-pechuga.jpg", desc:"Pechuga a la plancha, liviana y llena de sabor. Puedes sumarle adición de huevos al gusto y calentado." },
+      { nombre:"Desayuno con Morcilla", precio:14000, foto:"desayuno-morcilla.jpg", desc:"Morcilla tradicional, frita o bañada en hogao casero. Con adición de huevos y calentado es puro sabor de pueblo." }
+    ]},
+    { sub:"Huevos al gusto", platos:[
+      { nombre:"Huevos con Jamón", precio:13000, foto:"huevos-jamon.jpg", desc:"Huevos frescos con jamón, sencillos y deliciosos, como en casa pero sin lavar loza." },
+      { nombre:"Huevos con Aliños", precio:13000, foto:"huevos-alinos.jpg", desc:"Revueltos con tomate y cebolla al estilo de la abuela. El clásico que nunca falla." },
+      { nombre:"Huevos con Salchicha", precio:13000, foto:"huevos-salchicha.jpg", desc:"Huevos con salchicha dorada. El favorito de grandes y chiquitos." },
+      { nombre:"Huevos con Tocineta", precio:13000, foto:"huevos-tocineta.jpg", desc:"Tocineta crocante sobre huevos recién hechos. La combinación perfecta de la mañana." },
+      { nombre:"Huevos en Cacerola", precio:12000, foto:"huevos-cacerola.jpg", desc:"Huevos cocinados lentamente en cacerola, cremosos y calienticos. Un mimo para empezar el día." },
+      { nombre:"Huevos Solos", precio:11000, foto:"huevos-solos.jpg", desc:"Huevos frescos preparados a tu gusto: fritos, revueltos o pericos." },
+      { nombre:"Omelette Santa Sazón", precio:13000, foto:"omelette.jpg", desc:"Tortilla esponjosa rellena de mozzarella derretida y jamón premium de cerdo. Cada bocado se estira." },
+      { nombre:"Calentado (adicional)", precio:3000, foto:"calentado.jpg", desc:"Agrégale a tu desayuno nuestro calentado paisa de fríjoles y arroz. ¡Así sí es desayuno antioqueño!" }
+    ]}
+  ]},
+  { id:"entradas", nav:"Entradas", kicker:"Para compartir", titulo:"Entradas", grupos:[
+    { platos:[
+      { nombre:"Deditos de Queso con Mermelada", precio:12000, foto:"deditos-queso.jpg", desc:"Crocantes por fuera, con queso derretido por dentro y un toque dulce de mermelada. Pruébalos y verás que uno no alcanza." },
+      { nombre:"Montaditos", precio:12000, foto:"montaditos.jpg", desc:"4 arepitas o patacones con chicharrón crocante y guacamole fresco. El abrebocas perfecto para compartir… o no." }
+    ]}
+  ]},
+  { id:"carnes", nav:"Carnes", kicker:"Proteína madurada y seleccionada", titulo:"Carnes a la plancha", nota:"Todas incluyen ensalada, arepa y papa al vapor o a la francesa.", grupos:[
+    { platos:[
+      { nombre:"Volcán de Solomito (250 g)", precio:47000, foto:"volcan-solomito.jpg", badge:"Plato estrella", desc:"Medallones de solomito bañados en licor de café, con tocineta y champiñones, sobre una cama de puré de papa gratinado. Nuestro plato estrella: una explosión de sabor." },
+      { nombre:"Churrasco (250 g)", precio:36000, foto:"churrasco.jpg", desc:"Corte jugoso y madurado, sellado a la perfección en la plancha. Para los verdaderos amantes de la carne. Incluye ensalada, arepa y papa al vapor o a la francesa." },
+      { nombre:"Punta de Anca (250 g)", precio:36000, foto:"punta-anca.jpg", desc:"Con su capita de grasa que se derrite y le da todo el sabor. Tierna, jugosa e irresistible. Incluye ensalada, arepa y papa al vapor o a la francesa." },
+      { nombre:"Costillas en Salsa BBQ (370 g)", precio:37000, foto:"costillas-bbq.jpg", desc:"370 g de costillas que se desprenden del hueso, glaseadas en salsa BBQ. Prepárate para chuparte los dedos. Incluye ensalada, arepa y papa al vapor o a la francesa." },
+      { nombre:"Filete de Pechuga a la Plancha (300 g)", precio:32000, foto:"pechuga-plancha.jpg", desc:"300 g de pechuga suave y bien sazonada, dorada al punto. Generosa, liviana y llena de sabor. Incluye ensalada, arepa y papa al vapor o a la francesa." },
+      { nombre:"Filete de Pechuga Gratinada (300 g)", precio:35000, foto:"pechuga-gratinada.jpg", desc:"300 g de pechuga jugosa cubierta con una capa de queso gratinado que se derrite. Más rica imposible. Incluye ensalada, arepa y papa al vapor o a la francesa." },
+      { nombre:"Cañón de Cerdo a la Plancha (300 g)", precio:32000, foto:"canon-cerdo.jpg", desc:"300 g del corte más fino del cerdo, tierno y dorado. Se deshace en la boca. Incluye ensalada, arepa y papa al vapor o a la francesa." },
+      { nombre:"Lengua en Salsa Criolla (250 g)", precio:32000, foto:"lengua-criolla.jpg", desc:"Lengua de res suavecita, bañada en salsa criolla casera. Una receta tradicional que enamora. Incluye ensalada, arepa y papa al vapor o a la francesa." }
+    ]}
+  ]},
+  { id:"pastas", nav:"Pastas", kicker:"Pasta larga o corta", titulo:"Pastas", grupos:[
+    { platos:[
+      { nombre:"Carbonara Santa Sazón con Pechuga", precio:25000, foto:"carbonara-pechuga.jpg", desc:"Pasta en salsa blanca cremosa con pechuga, tocineta, champiñones, maicitos, parmesano y pan artesanal. Una tentación en cada tenedor. Elige pasta larga o corta." },
+      { nombre:"Carbonara Santa Sazón con Salmón", precio:35000, foto:"carbonara-salmon.jpg", desc:"Nuestra carbonara de la casa en versión gourmet, con salmón, tocineta, champiñones, maicitos, parmesano y pan artesanal. Elige pasta larga o corta." },
+      { nombre:"Pasta Bolognesa", precio:25000, foto:"bolognesa.jpg", desc:"Carne fina de res molida en salsa napolitana, con parmesano y pan artesanal. El clásico italiano con sazón paisa. Elige pasta larga o corta." },
+      { nombre:"Pasta con Camarones", precio:38000, foto:"pasta-camarones.jpg", desc:"200 g de camarones con vegetales en nuestra salsa rosada de la casa, con parmesano y pan artesanal. Sabor a mar en cada bocado. Elige pasta larga o corta." }
+    ]}
+  ]},
+  { id:"pescados", nav:"Pescados", kicker:"Frescura en cada bocado", titulo:"Pescados", grupos:[
+    { platos:[
+      { nombre:"Trucha con Camarones en Salsa Marinera", precio:43000, foto:"trucha-camarones.jpg", desc:"380 g de trucha bañada en 200 g de camarones en salsa marinera. Un plato abundante que conquista al primer bocado." },
+      { nombre:"Trucha al Ajillo", precio:30000, foto:"trucha-ajillo.jpg", desc:"380 g de trucha fresca con salsa de ajo dorado. Sencilla, aromática y deliciosa." },
+      { nombre:"Salmón", precio:45000, foto:"salmon.jpg", desc:"250 g de salmón jugoso y perfectamente cocido. La opción saludable que no sacrifica sabor." },
+      { nombre:"Consomé de Bagre Santa Sazón", precio:13000, foto:"consome-bagre.jpg", desc:"Consomé de bagre con leche de coco, receta de la casa. Calientico, cremoso y reconfortante." }
+    ]}
+  ]},
+  { id:"tardear", nav:"Para tardear", kicker:"Antojos de la tarde", titulo:"Para tardear", grupos:[
+    { platos:[
+      { nombre:"Sándwich Santa Sazón", precio:22000, foto:"sandwich.jpg", desc:"Pan artesanal con res desmechada o filete de pechuga apanada, jamón, mozzarella derretida y salsa de la casa, con papas. Para antojarse en la tarde." },
+      { nombre:"Burrito", precio:20000, foto:"burrito.jpg", desc:"Burrito con carne desmechada jugosa, acompañado de papas a la francesa. Abundante, rico y para comer con las manos." },
+      { nombre:"Chuzo de Pollo", precio:20000, foto:"chuzo-pollo.jpg", desc:"Chuzo de pollo dorado a la parrilla, con arepa y papas. El antojo perfecto para la tarde." }
+    ]}
+  ]},
+  { id:"infantil", nav:"Infantil", kicker:"Para los más pequeños", titulo:"Menú infantil", grupos:[
+    { platos:[
+      { nombre:"Cajita Chiquis Santa Sazón", precio:20000, foto:"cajita-chiquis.jpg", desc:"Deditos de pechuga apanada con papitas fritas, bebida y ¡una sorpresa! Para que los más pequeños también disfruten." }
+    ]}
+  ]}
+];
+
+const JUGOS = ["Coco maracuyá","Fresa mandarina","Fresa sandía","Mango maracuyá","Fresa","Guanábana","Mandarina","Mango","Maracuyá","Mora","Lulo","Limonada de coco","Limonada de hierbabuena"];
+
+/* ===================== No hace falta editar de aquí hacia abajo ===================== */
+const pesos = n => "$" + n.toLocaleString("es-CO");
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const iconoFoto = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 11h18M5 11a7 7 0 0 1 14 0M12 4v0M4 11v1a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-1M8 19h8"/></svg>';
+
+function tarjeta(p){
+  const clases = ["card"]; if(p.grande) clases.push("grande"); if(p.oscuro) clases.push("textura");
+  const precio = p.precio ? `<strong>${pesos(p.precio)}</strong>` : `<small>Próximamente</small>`;
+  return `<article class="${clases.join(" ")}">
+    <div class="foto">
+      <img src="img/${esc(p.foto)}" alt="${esc(p.nombre)}" loading="lazy" onerror="this.parentElement.classList.add('sin-foto')">
+      <div class="ph">${iconoFoto}Foto próximamente</div>
+      ${p.badge ? `<span class="badge">${esc(p.badge)}</span>` : ""}
+    </div>
+    <div class="card-body">
+      <h3>${esc(p.nombre)}</h3>
+      <p>${esc(p.desc)}</p>
+      <div class="precio">${precio}</div>
+    </div>
+  </article>`;
+}
+
+const main = document.getElementById("menu");
+main.innerHTML = MENU.map(sec => `
+  <section class="seccion" id="${sec.id}">
+    <div class="seccion-head">
+      <div class="kicker">${esc(sec.kicker)}</div>
+      <h2>${esc(sec.titulo)}</h2>
+      ${sec.nota ? `<p class="nota">${esc(sec.nota)}</p>` : ""}
+      <div class="ornamento">✦</div>
+    </div>
+    ${sec.grupos.map(g => `
+      ${g.sub ? `<h3 class="sub">${esc(g.sub)}</h3>` : ""}
+      ${g.nota ? `<p class="nota" style="color:var(--gris);margin:-6px 0 16px;font-size:.92rem">${esc(g.nota)}</p>` : ""}
+      <div class="grid${g.platos.length > 4 && !g.platos[0].grande ? " tres" : ""}">${g.platos.map(tarjeta).join("")}</div>
+    `).join("")}
+  </section>`).join("");
+
+document.getElementById("listaJugos").innerHTML = JUGOS.map(j => `<li>${esc(j)}</li>`).join("");
+
+const nav = document.getElementById("navLinks");
+const enlaces = [...MENU.map(s => [s.id, s.nav]), ["bebidas","Bebidas"], ["contacto","Contacto"]];
+nav.innerHTML = enlaces.map(([id, t]) => `<a href="#${id}" data-id="${id}">${t}</a>`).join("");
+
+/* Resalta en el menú la sección visible */
+const obs = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if(!e.isIntersecting) return;
+    nav.querySelectorAll("a").forEach(a => a.classList.toggle("activo", a.dataset.id === e.target.id));
+    const act = nav.querySelector(".activo"); if(act) act.scrollIntoView({block:"nearest", inline:"center", behavior:"smooth"});
+  });
+}, {rootMargin:"-45% 0px -50% 0px"});
+enlaces.forEach(([id]) => { const el = document.getElementById(id); if(el) obs.observe(el); });
+
+/* Selector de sede para WhatsApp */
+const modal = document.getElementById("modalSede");
+document.querySelectorAll("[data-whatsapp]").forEach(b => b.addEventListener("click", () => modal.classList.add("abierto")));
+document.getElementById("cerrarSede").addEventListener("click", () => modal.classList.remove("abierto"));
+modal.addEventListener("click", e => { if(e.target === modal) modal.classList.remove("abierto"); });
+document.addEventListener("keydown", e => { if(e.key === "Escape") modal.classList.remove("abierto"); });
+</script>
+</body>
+</html>
