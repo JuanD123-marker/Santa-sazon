@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Santa Sazón · Restaurante y Eventos · Menú</title>
+  <meta name="description" content="Menú de Santa Sazón Restaurante y Eventos. Comida colombiana desde 2016 en Abejorral e Itagüí (Mall Suramérica). Pide por WhatsApp.">
+  <meta name="theme-color" content="#4A0B0E">
+
+  <!-- Vista previa al compartir el enlace (WhatsApp, Facebook) -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Santa Sazón · Menú">
+  <meta property="og:description" content="Especialistas en comida colombiana desde 2016. Mira el menú y pide por WhatsApp.">
+  <meta property="og:image" content="img/logo.png">
+
+  <link rel="icon" type="image/png" href="img/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Manrope:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+  <!-- ================= ENCABEZADO ================= -->
+  <header class="topbar" id="topbar">
+    <div class="topbar__inner container">
+      <a class="brand" href="#inicio" aria-label="Santa Sazón, ir al inicio">
+        <img src="img/logo.png" alt="" width="40" height="33">
+        <span>Santa <em>Sazón</em></span>
+      </a>
+      <button class="btn btn--gold btn--sm topbar__cta" type="button" data-pedir>Pedir</button>
+    </div>
+    <nav class="catnav" aria-label="Categorías del menú">
+      <div class="catnav__track container" id="catnav"></div>
+    </nav>
+  </header>
+
+  <!-- ================= PORTADA ================= -->
+  <section class="hero" id="inicio">
+    <div class="hero__bg" aria-hidden="true"></div>
+    <div class="hero__frame" aria-hidden="true"></div>
+    <div class="hero__content container">
+      <img class="hero__logo" src="img/logo.png" alt="Santa Sazón Restaurante y Eventos" width="460" height="380">
+      <p class="hero__eyebrow">Restaurante y Eventos · Desde 2016</p>
+      <h1 class="hero__title">Especialistas en <span>comida colombiana</span></h1>
+      <div class="divider" aria-hidden="true"><span>✦</span></div>
+      <p class="hero__text">Sabor paisa hecho en familia, con amor, calidad y dedicación. Aquí la vida sabe mejor cuando se comparte.</p>
+      <div class="hero__actions">
+        <button class="btn btn--gold btn--lg" type="button" data-pedir>
+          <svg class="icon" aria-hidden="true"><use href="#i-whatsapp"/></svg> Pide por WhatsApp
+        </button>
+        <a class="btn btn--ghost btn--lg" href="#especialidades">Ver el menú</a>
+      </div>
+      <ul class="hero__facts">
+        <li><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg> Abejorral · Itagüí</li>
+        <li><svg class="icon" aria-hidden="true"><use href="#i-moto"/></svg> Domicilios cercanos</li>
+        <li><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg> Abierto todos los días</li>
+      </ul>
+    </div>
+    <svg class="wave" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40c240 40 480 40 720 0s480-40 720 0v40H0z"/></svg>
+  </section>
+
+  <!-- ================= MENÚ ================= -->
+  <main id="menu">
+    <div class="container">
+      <div class="search" role="search">
+        <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+        <input id="buscar" type="search" placeholder="Buscar un plato… (ej. trucha, pechuga, desayuno)" autocomplete="off" aria-label="Buscar un plato">
+      </div>
+      <p class="search__empty" id="sinResultados" hidden>No encontramos platos con esa búsqueda.</p>
+    </div>
+    <div id="secciones"></div>
+  </main>
+
+  <!-- ================= BEBIDAS ================= -->
+  <section class="drinks" id="bebidas">
+    <svg class="wave wave--top" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40c240-40 480-40 720 0s480 40 720 0V0H0z"/></svg>
+    <div class="container">
+      <header class="section-head section-head--light">
+        <p class="section-head__kicker">Para acompañar</p>
+        <h2 class="section-head__title">Jugos naturales</h2>
+        <div class="divider" aria-hidden="true"><span>✦</span></div>
+      </header>
+      <div class="drinks__card">
+        <div class="drinks__prices">
+          <div class="price-pill"><span>En agua</span><strong data-precio-agua></strong></div>
+          <div class="price-pill"><span>En leche</span><strong data-precio-leche></strong></div>
+        </div>
+        <ul class="drinks__list" id="listaJugos"></ul>
+      </div>
+    </div>
+    <svg class="wave" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40c240 40 480 40 720 0s480-40 720 0v40H0z"/></svg>
+  </section>
+
+  <!-- ================= SEDES Y HORARIO ================= -->
+  <section class="section" id="contacto">
+    <div class="container">
+      <header class="section-head">
+        <p class="section-head__kicker">Visítanos</p>
+        <h2 class="section-head__title">Sedes y horario</h2>
+        <div class="divider" aria-hidden="true"><span>✦</span></div>
+      </header>
+      <div class="info-grid" id="infoSedes"></div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div class="container footer__inner">
+      <img src="img/logo.png" alt="" width="84" height="69">
+      <p><strong>Santa Sazón Restaurante y Eventos</strong><br>Desde 2016 · Abejorral e Itagüí</p>
+      <p class="footer__small">Precios en pesos colombianos. Sujetos a cambios sin previo aviso.</p>
+    </div>
+  </footer>
+
+  <!-- Botón flotante -->
+  <button class="fab" type="button" data-pedir aria-label="Pedir por WhatsApp">
+    <svg class="icon" aria-hidden="true"><use href="#i-whatsapp"/></svg>
+  </button>
+
+  <!-- ================= VENTANA: DETALLE DEL PLATO ================= -->
+  <dialog class="sheet" id="detalle" aria-labelledby="detalleTitulo">
+    <div class="sheet__media"><img id="detalleFoto" alt=""><div class="placeholder"><svg class="icon"><use href="#i-plato"/></svg>Foto próximamente</div></div>
+    <div class="sheet__body">
+      <h3 id="detalleTitulo"></h3>
+      <p id="detalleDesc"></p>
+      <div class="sheet__footer">
+        <strong id="detallePrecio" class="price"></strong>
+        <button class="btn btn--gold" type="button" id="detallePedir">
+          <svg class="icon" aria-hidden="true"><use href="#i-whatsapp"/></svg> Pedir este plato
+        </button>
+      </div>
+    </div>
+    <button class="sheet__close" type="button" data-cerrar aria-label="Cerrar">×</button>
+  </dialog>
+
+  <!-- ================= VENTANA: ELEGIR SEDE ================= -->
+  <dialog class="sheet sheet--small" id="sede" aria-labelledby="sedeTitulo">
+    <div class="sheet__body">
+      <h3 id="sedeTitulo">¿A qué sede quieres pedir?</h3>
+      <p id="sedeTexto">Te abrimos WhatsApp con la sede que elijas.</p>
+      <div class="sede-options" id="sedeOpciones"></div>
+    </div>
+    <button class="sheet__close" type="button" data-cerrar aria-label="Cerrar">×</button>
+  </dialog>
+
+  <!-- Íconos SVG reutilizables -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-whatsapp" viewBox="0 0 24 24"><path fill="currentColor" d="M17.5 14.4c-.3-.1-1.7-.8-2-.9-.3-.1-.5-.1-.7.1-.2.3-.8.9-.9 1.1-.2.2-.3.2-.6.1-.3-.1-1.2-.5-2.3-1.4-.9-.8-1.4-1.7-1.6-2-.2-.3 0-.5.1-.6l.4-.5c.2-.2.2-.3.3-.5.1-.2 0-.4 0-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.4s1 2.8 1.2 3c.1.2 2 3.1 4.9 4.3 2.4 1 2.9.8 3.4.7.5-.1 1.7-.7 2-1.4.2-.7.2-1.2.2-1.4-.1-.1-.3-.2-.6-.3zM12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.6 0-3.1-.4-4.4-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2z"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path fill="none" stroke="currentColor" stroke-width="1.8" d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-moto" viewBox="0 0 24 24"><circle cx="6" cy="17" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="18" cy="17" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path fill="none" stroke="currentColor" stroke-width="1.8" d="M9 17h6l-3-6H8m7-4h3l3 10"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path stroke="currentColor" stroke-width="2" d="m20 20-4-4"/></symbol>
+    <symbol id="i-plato" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.4" d="M3 13h18M5 13a7 7 0 0 1 14 0M12 5.5V4M4 13v1a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-1M8 20h8"/></symbol>
+    <symbol id="i-insta" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="17.5" cy="6.5" r="1.2" fill="currentColor"/></symbol>
+  </svg>
+
+  <script src="js/menu.js" defer></script>
+  <script src="js/app.js" defer></script>
+</body>
+</html>
