@@ -21,11 +21,13 @@
 
 ## Hoteles aliados
 
-La sección "Dónde hospedarte" ya está lista y aparece sola cuando se agregan hoteles en `js/menu.js` (lista `HOTELES`). Por cada hotel se necesita:
+La sección "Dónde hospedarte" ya está lista, con 3 hoteles de EJEMPLO en `js/menu.js` (lista `HOTELES`) que hay que reemplazar antes de publicar. Por cada hotel se necesita:
 
 - [ ] Nombre y municipio
-- [ ] Foto o logo (va en `img/hoteles/`)
+- [ ] Varias fotos (habitaciones, fachada, zonas comunes), en `img/hoteles/`
 - [ ] Descripción corta
+- [ ] Servicios (wifi, parqueadero, desayuno…)
+- [ ] Ubicación en Google Maps
 - [ ] Beneficio del convenio (si hay)
 - [ ] WhatsApp y/o página web
 

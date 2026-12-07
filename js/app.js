@@ -13,6 +13,7 @@
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const normalizar = s => String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
   const RUTA_FOTOS = "img/platos/";
+  const RUTA_HOTELES = "img/hoteles/";
   const CLAVE_CARRITO = "santasazon-carrito-v1";
 
   /* Índice plano de todo lo que se puede pedir (platos + jugos) */
@@ -20,6 +21,57 @@
 
   /* Un valor de opción puede ser texto o { nombre, precio } / { nombre, extra } */
   const valorNombre = v => typeof v === "string" ? v : v.nombre;
+
+  /* Todas las fotos de un plato: la principal ("foto") + las extra ("fotos") */
+  const fotosDe = p => [p.foto, ...(p.fotos || [])].filter(Boolean);
+
+  /* ---------- Carrusel de fotos (detalle del plato y galería de hoteles) ---------- */
+  function carrusel(fotos, alt, ruta) {
+    const varias = fotos.length > 1;
+    return `
+      <div class="carousel">
+        <div class="carousel__track">
+          ${fotos.map((f, i) => `
+            <div class="carousel__slide">
+              <img src="${ruta}${esc(f)}" alt="${esc(alt)}${varias ? ` · foto ${i + 1}` : ""}" decoding="async" ${i ? 'loading="lazy"' : ""}>
+              <div class="placeholder"><svg class="icon"><use href="#i-plato"/></svg>Foto próximamente</div>
+            </div>`).join("")}
+        </div>
+        ${varias ? `
+          <button class="carousel__nav carousel__nav--prev" type="button" aria-label="Foto anterior">‹</button>
+          <button class="carousel__nav carousel__nav--next" type="button" aria-label="Foto siguiente">›</button>
+          <div class="carousel__dots">${fotos.map((_, i) => `<button type="button" aria-label="Ver foto ${i + 1}"></button>`).join("")}</div>` : ""}
+      </div>`;
+  }
+
+  /* Activa un carrusel ya insertado: puntos, flechas y aviso del slide visible */
+  function initCarrusel(root, inicio = 0, alCambiar = () => {}) {
+    const track = $(".carousel__track", root);
+    const slides = $$(".carousel__slide", root);
+    const dots = $$(".carousel__dots button", root);
+    slides.forEach(s => {
+      const img = $("img", s);
+      const marcar = () => s.classList.add("is-empty");
+      if (img.complete && img.naturalWidth === 0) marcar();
+      img.addEventListener("error", marcar, { once: true });
+    });
+    const actual = () => Math.round(track.scrollLeft / (track.clientWidth || 1));
+    const ir = (i, suave = true) => track.scrollTo({ left: i * track.clientWidth, behavior: suave ? "smooth" : "auto" });
+    const marcar = () => {
+      const i = actual();
+      dots.forEach((d, j) => d.classList.toggle("is-active", i === j));
+      root.classList.toggle("is-first", i === 0);
+      root.classList.toggle("is-last", i === slides.length - 1);
+      alCambiar(i);
+    };
+    let t;
+    track.addEventListener("scroll", () => { clearTimeout(t); t = setTimeout(marcar, 60); }, { passive: true });
+    dots.forEach((d, i) => d.addEventListener("click", () => ir(i)));
+    $(".carousel__nav--prev", root)?.addEventListener("click", () => ir(Math.max(0, actual() - 1)));
+    $(".carousel__nav--next", root)?.addEventListener("click", () => ir(Math.min(slides.length - 1, actual() + 1)));
+    requestAnimationFrame(() => { ir(inicio, false); marcar(); });
+    return { ir, actual, total: slides.length };
+  }
 
   /* ---------- Tarjeta de plato ---------- */
   function tarjeta(p, idx) {
@@ -32,6 +84,7 @@
           <img src="${RUTA_FOTOS}${esc(p.foto)}" alt="${esc(p.nombre)}" loading="lazy" decoding="async" width="800" height="600">
           <div class="placeholder"><svg class="icon"><use href="#i-plato"/></svg>Foto próximamente</div>
           ${p.etiqueta ? `<span class="tag">${esc(p.etiqueta)}</span>` : ""}
+          ${fotosDe(p).length > 1 ? `<span class="photo-count" title="${fotosDe(p).length} fotos"><svg class="icon" aria-hidden="true"><use href="#i-camara"/></svg>${fotosDe(p).length}</span>` : ""}
         </div>
         <div class="dish__body">
           <h3 class="dish__name">${esc(p.nombre)}</h3>
@@ -152,24 +205,42 @@
   function renderHoteles() {
     const lista = typeof HOTELES !== "undefined" ? HOTELES : [];
     $("#hoteles").hidden = lista.length === 0;
-    $("#listaHoteles").innerHTML = lista.map(h => `
-      <article class="hotel">
-        <div class="hotel__media${h.foto ? "" : " is-empty"}">
-          ${h.foto ? `<img src="img/hoteles/${esc(h.foto)}" alt="${esc(h.nombre)}" loading="lazy" decoding="async" width="800" height="600">` : ""}
-          <div class="placeholder"><svg class="icon"><use href="#i-pin"/></svg>${esc(h.municipio || "")}</div>
-        </div>
-        <div class="hotel__body">
-          <p class="hotel__place"><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg>${esc(h.municipio || "")}</p>
-          <h3>${esc(h.nombre)}</h3>
-          ${h.descripcion ? `<p>${esc(h.descripcion)}</p>` : ""}
-          ${h.beneficio ? `<p class="hotel__perk">${esc(h.beneficio)}</p>` : ""}
-          <div class="info-card__actions">
-            ${h.whatsapp ? `<a class="chip chip--solid" href="${waLink(h.whatsapp, `Hola, vengo de parte de Santa Sazón y quiero información para hospedarme.`)}" target="_blank" rel="noopener">WhatsApp</a>` : ""}
-            ${h.web ? `<a class="chip" href="${esc(h.web)}" target="_blank" rel="noopener">Ver hotel</a>` : ""}
+    $("#listaHoteles").innerHTML = lista.map((h, i) => {
+      const fotos = h.fotos || [];
+      const n = fotos.length;
+      /* Una sola foto (la primera); al tocarla se abre la galería con todas */
+      const foto = n
+        ? `<button type="button" class="stay__photo" data-hotel="${i}" data-foto="0" aria-label="Ver las ${n} fotos de ${esc(h.nombre)}">
+             <img src="${RUTA_HOTELES}${esc(fotos[0])}" alt="${esc(h.nombre)}" loading="lazy" decoding="async">
+             <span class="placeholder"><svg class="icon"><use href="#i-camara"/></svg>Fotos próximamente</span>
+             ${n > 1 ? `<span class="stay__count"><svg class="icon" aria-hidden="true"><use href="#i-camara"/></svg>${n} fotos</span>` : ""}
+           </button>`
+        : `<div class="stay__photo is-empty"><span class="placeholder"><svg class="icon"><use href="#i-camara"/></svg>Fotos próximamente</span></div>`;
+      return `
+        <article class="stay">
+          ${foto}
+          <div class="stay__body">
+            <p class="stay__kicker"><span class="stay__num">${String(i + 1).padStart(2, "0")}</span><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg>${esc(h.municipio || "")}</p>
+            <h3 class="stay__name">${esc(h.nombre)}</h3>
+            ${h.descripcion ? `<p class="stay__desc">${esc(h.descripcion)}</p>` : ""}
+            ${h.servicios?.length ? `<ul class="stay__amenities">${h.servicios.map(s => `<li>${esc(s)}</li>`).join("")}</ul>` : ""}
+            ${h.beneficio ? `<div class="stay__perk"><span>Beneficio Santa Sazón</span><strong>${esc(h.beneficio)}</strong></div>` : ""}
+            <div class="stay__actions">
+              ${n ? `<button type="button" class="btn btn--gold btn--sm" data-hotel="${i}" data-foto="0"><svg class="icon" aria-hidden="true"><use href="#i-camara"/></svg> Ver fotos (${n})</button>` : ""}
+              ${h.whatsapp
+                ? `<a class="chip chip--solid" href="${waLink(h.whatsapp, "Hola, vengo de parte de Santa Sazón y quiero información para hospedarme.")}" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#i-whatsapp"/></svg>WhatsApp</a>`
+                : `<span class="chip chip--solid is-disabled" title="Número pendiente"><svg class="icon" aria-hidden="true"><use href="#i-whatsapp"/></svg>WhatsApp</span>`}
+              <a class="chip" href="${esc(h.mapa || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${h.nombre} ${h.municipio || ""} Antioquia`)}`)}" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg>Cómo llegar</a>
+              ${h.web ? `<a class="chip" href="${esc(h.web)}" target="_blank" rel="noopener">Ver hotel</a>` : ""}
+            </div>
           </div>
-        </div>
-      </article>`).join("");
-    $$("#listaHoteles img").forEach(img => img.addEventListener("error", () => img.parentElement.classList.add("is-empty"), { once: true }));
+        </article>`;
+    }).join("");
+    $$("#listaHoteles .stay__photo img").forEach(img => {
+      const marcar = () => img.parentElement.classList.add("is-empty");
+      if (img.complete && img.naturalWidth === 0) marcar();
+      img.addEventListener("error", marcar, { once: true });
+    });
   }
 
   /* ---------- Navegación por categorías ---------- */
@@ -282,12 +353,10 @@
     const p = platos[idx]; if (!p) return;
     detalle = { idx: Number(idx), cant: 1 };
     const dlg = $("#detalle");
-    const media = $(".sheet__media", dlg);
-    const img = $("#detalleFoto");
-    media.hidden = !p.foto;
-    media.classList.remove("is-empty");
-    img.onerror = () => media.classList.add("is-empty");
-    if (p.foto) { img.src = RUTA_FOTOS + p.foto; img.alt = p.nombre; }
+    const media = $("#detalleMedia");
+    const fotos = fotosDe(p);
+    media.hidden = fotos.length === 0;
+    media.innerHTML = fotos.length ? carrusel(fotos, p.nombre, RUTA_FOTOS) : "";
     $("#detalleTitulo").textContent = p.nombre;
     $("#detalleDesc").textContent = p.descripcion;
 
@@ -307,6 +376,37 @@
     if (disponible) actualizarBotonDetalle();
     else $("#detallePrecio").textContent = p.precioTexto || "Próximamente";
     abrir(dlg);
+    dlg.scrollTop = 0;
+    if (fotos.length) initCarrusel($(".carousel", media));
+  }
+
+  /* ---------- Galería a pantalla completa (hoteles) ---------- */
+  let galeria = null;
+  function abrirGaleria(titulo, fotos, ruta, inicio = 0) {
+    if (!fotos.length) return;
+    const dlg = $("#galeria");
+    $("#galeriaTitulo").textContent = titulo;
+    $("#galeriaCarrusel").innerHTML = carrusel(fotos, titulo, ruta);
+    $("#galeriaMini").innerHTML = fotos.length > 1 ? fotos.map((f, i) =>
+      `<button type="button" data-mini="${i}" aria-label="Ver foto ${i + 1}"><img src="${ruta}${esc(f)}" alt="" loading="lazy" decoding="async"></button>`).join("") : "";
+    abrir(dlg);
+    const minis = $$("#galeriaMini button");
+    galeria = initCarrusel($("#galeriaCarrusel .carousel"), inicio, i => {
+      $("#galeriaCuenta").textContent = `${i + 1} / ${fotos.length}`;
+      minis.forEach((m, j) => m.classList.toggle("is-active", i === j));
+      minis[i]?.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
+    });
+  }
+  function initGaleria() {
+    const dlg = $("#galeria");
+    $("#galeriaMini").addEventListener("click", e => {
+      const b = e.target.closest("[data-mini]"); if (b && galeria) galeria.ir(Number(b.dataset.mini));
+    });
+    dlg.addEventListener("keydown", e => {
+      if (!galeria) return;
+      if (e.key === "ArrowRight") galeria.ir(Math.min(galeria.total - 1, galeria.actual() + 1));
+      if (e.key === "ArrowLeft") galeria.ir(Math.max(0, galeria.actual() - 1));
+    });
   }
 
   function initDetalle() {
@@ -453,6 +553,12 @@
   function initEventos() {
     document.addEventListener("click", e => {
       if (e.target.closest("[data-pedir]")) { abrirSede(); return; }
+      const fotoHotel = e.target.closest("[data-hotel]");
+      if (fotoHotel) {
+        const h = HOTELES[fotoHotel.dataset.hotel];
+        if (h) abrirGaleria(h.nombre, h.fotos || [], RUTA_HOTELES, Number(fotoHotel.dataset.foto) || 0);
+        return;
+      }
       if (e.target.closest("[data-cotizar]")) { abrirSede(NEGOCIO.eventos.mensaje, "¿Con qué sede quieres cotizar?"); return; }
       const card = e.target.closest(".dish, .drink");
       if (card) abrirDetalle(card.dataset.idx);
@@ -481,5 +587,6 @@
   initDialogs();
   initDetalle();
   initCarrito();
+  initGaleria();
   initEventos();
 })();

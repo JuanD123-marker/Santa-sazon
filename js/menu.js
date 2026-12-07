@@ -7,6 +7,8 @@
              Usa null si el plato aún no tiene precio.
    - foto:   nombre del archivo dentro de img/platos/.
              Si la foto no existe, la tarjeta muestra "Foto próximamente".
+   - fotos:  (opcional) fotos EXTRA del plato, se deslizan en el detalle.
+             Ej: fotos: ["festin-paisa-2.jpg", "festin-paisa-3.jpg"]
    - destacado: true → tarjeta grande (solo para especialidades).
    - etiqueta: texto pequeño sobre la foto (ej. "Plato estrella").
    - Para quitar un plato, borra su bloque { ... } completo.
@@ -67,14 +69,33 @@ const NEGOCIO = {
   }
 };
 
-/* Hoteles aliados (convenio). Mientras la lista esté vacía, la sección no aparece.
-   Ejemplo de un hotel:
-   { nombre: "Hotel Ejemplo", municipio: "Abejorral", foto: "hotel-ejemplo.jpg",
-     descripcion: "Habitaciones cómodas a 2 cuadras del parque principal.",
-     beneficio: "10% de descuento presentando tu factura de Santa Sazón",
-     whatsapp: "573001234567", web: "https://..." }
-   La foto va en img/hoteles/. "beneficio", "whatsapp" y "web" son opcionales. */
-const HOTELES = [];
+/* Hoteles aliados (convenio). Si la lista queda vacía, la sección no aparece.
+   - fotos:     todas las fotos que quieras, en img/hoteles/. En la página se ve solo
+                la PRIMERA (pon la mejor); al tocarla se abren todas en la galería.
+   - servicios: lista corta (Wifi, Parqueadero, Desayuno incluido…).
+   - whatsapp:  número con 57 adelante, sin espacios (ej. "573001234567").
+                Mientras no esté, el botón sale en gris.
+   - mapa:      enlace de Google Maps del hotel. Si no está, "Cómo llegar" busca
+                el nombre del hotel en Google Maps.
+   - beneficio y web son opcionales: si no están, no se muestran.
+   ⚠ Estos 3 son de EJEMPLO: reemplázalos por los hoteles reales. */
+const HOTELES = [
+  { nombre: "Hotel aliado 1 (ejemplo)", municipio: "Abejorral",
+    descripcion: "Aquí va una descripción corta del hotel: qué lo hace especial, qué tan cerca está del restaurante y para quién es ideal.",
+    servicios: ["Wifi", "Parqueadero", "Desayuno incluido"],
+    beneficio: "Aquí va el beneficio del convenio para nuestros clientes",
+    fotos: [] },
+  { nombre: "Hotel aliado 2 (ejemplo)", municipio: "Abejorral",
+    descripcion: "Aquí va una descripción corta del hotel: qué lo hace especial, qué tan cerca está del restaurante y para quién es ideal.",
+    servicios: ["Wifi", "Habitaciones familiares", "Vista al pueblo"],
+    beneficio: "Aquí va el beneficio del convenio para nuestros clientes",
+    fotos: [] },
+  { nombre: "Hotel aliado 3 (ejemplo)", municipio: "Itagüí",
+    descripcion: "Aquí va una descripción corta del hotel: qué lo hace especial, qué tan cerca está del restaurante y para quién es ideal.",
+    servicios: ["Wifi", "Parqueadero", "Cerca al Mall Suramérica"],
+    beneficio: "Aquí va el beneficio del convenio para nuestros clientes",
+    fotos: [] }
+];
 
 /* Bebidas: cada grupo tiene un precio; un ítem puede tener su propio "precio" */
 const BEBIDAS = [

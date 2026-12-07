@@ -56,6 +56,16 @@ FOTOS DE LOS PLATOS
   pasta-mati.jpg               Pasta Mati   ← FALTA
   pasta-santico.jpg            Pasta Santico   ← FALTA
 
+VARIAS FOTOS DE UN PLATO
+  La foto principal va en "foto". Para agregar más, en js/menu.js añade al plato:
+    fotos: ["festin-paisa-2.jpg", "festin-paisa-3.jpg"]
+  En el detalle del plato se deslizan con el dedo, y la tarjeta muestra el número de fotos.
+
+HOTELES ALIADOS
+  Se editan en js/menu.js (lista HOTELES). Las fotos van en img/hoteles/.
+  Pon todas las fotos que quieras en "fotos". En la página se ve solo la PRIMERA
+  (elige la mejor, horizontal); al tocarla se abre la galería con todas.
+
 CAMBIAR UN PRECIO O UN PLATO
   Abre js/menu.js, busca el plato y cambia el número de precio (sin puntos: 36000).
   En GitHub: abre el archivo → lápiz (Edit) → cambias → Commit changes. En 1-2 minutos se actualiza.
