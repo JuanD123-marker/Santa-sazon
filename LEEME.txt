@@ -60,3 +60,7 @@ CAMBIAR UN PRECIO O UN PLATO
   Abre js/menu.js, busca el plato y cambia el número de precio (sin puntos: 36000).
   En GitHub: abre el archivo → lápiz (Edit) → cambias → Commit changes. En 1-2 minutos se actualiza.
 
+DESPUÉS DE CAMBIAR menu.js, app.js O styles.css
+  En index.html sube el número de versión de los archivos (ej. ?v=2 → ?v=3)
+  en las 3 líneas que lo tienen. Así los celulares descargan la versión nueva
+  y no usan la vieja guardada en caché.
