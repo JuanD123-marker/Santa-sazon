@@ -10,6 +10,16 @@
    - destacado: true → tarjeta grande (solo para especialidades).
    - etiqueta: texto pequeño sobre la foto (ej. "Plato estrella").
    - Para quitar un plato, borra su bloque { ... } completo.
+   - precioTexto: texto a mostrar cuando no hay precio (ej. "Consultar precio").
+   - opciones: lo que el cliente elige al pedir. Ejemplos:
+       Elegir una, sin cambiar precio:
+         opciones: [{ nombre: "Pasta", valores: ["Larga", "Corta"] }]
+       Elegir una que CAMBIA el precio del plato (precio final):
+         opciones: [{ nombre: "Tipo", valores: [{ nombre: "Con jamón", precio: 13000 },
+                                                { nombre: "Solos", precio: 11000 }] }]
+       Adiciones (puede marcar varias o ninguna; "extra" se SUMA):
+         opciones: [{ nombre: "Adiciones", multiple: true,
+                      valores: [{ nombre: "Calentado", extra: 4000 }] }]
    ===================================================================== */
 
 const NEGOCIO = {
@@ -25,7 +35,7 @@ const NEGOCIO = {
     },
     {
       nombre: "Itagüí · Suramérica",
-      direccion: "Mall Suramérica",
+      direccion: "Cra. 52D, Cl. 75 AA Sur #280 · Mall Suramérica, primer piso",
       telefono: "+57 323 561 1673",
       whatsapp: "573235611673",
       mapa: "https://www.google.com/maps/search/?api=1&query=Mall+Suram%C3%A9rica+Itag%C3%BC%C3%AD"
@@ -36,18 +46,58 @@ const NEGOCIO = {
     ["Viernes", "8:00 a.m. – 4:30 p.m."],
     ["Sábados, domingos y festivos", "8:00 a.m. – 6:00 p.m."]
   ],
-  instagram: "restaurantesantasazon"
+  instagram: "restaurantesantasazon",
+
+  /* Domicilios: una entrada por sede (mismo orden que "sedes") */
+  domicilios: [
+    { sede: "Abejorral", zonas: "Todo el pueblo", costo: "$4.000 · gratis si es cerca" },
+    { sede: "Itagüí · Suramérica", zonas: "Itagüí, Sabaneta y Envigado. Otras zonas según disponibilidad", costo: "Desde $5.000 según la distancia" }
+  ],
+  mediosPago: "Aceptamos todos los medios de pago.",
+
+  /* Eventos */
+  eventos: {
+    texto: "Celebra con nosotros cumpleaños, reuniones familiares, eventos empresariales, bodas y más. Atendemos en el restaurante o llevamos el servicio a tu lugar.",
+    datos: [
+      ["Hasta 150", "personas en el restaurante"],
+      ["¿Evento grande?", "Llevamos el servicio a donde lo necesites. ¡Pregúntanos!"],
+      ["A tu medida", "menú y montaje personalizados"]
+    ],
+    mensaje: "Hola Santa Sazón, quiero cotizar un evento 🎉\nTipo de evento: \nFecha: \nNúmero de personas: \nLugar (restaurante o externo): "
+  }
 };
 
-const JUGOS = {
-  precioAgua: 5000,
-  precioLeche: 7000,
-  sabores: [
-    "Coco maracuyá", "Fresa mandarina", "Fresa sandía", "Mango maracuyá",
-    "Fresa", "Guanábana", "Mandarina", "Mango", "Maracuyá", "Mora", "Lulo",
-    "Limonada de coco", "Limonada de hierbabuena"
-  ]
-};
+/* Hoteles aliados (convenio). Mientras la lista esté vacía, la sección no aparece.
+   Ejemplo de un hotel:
+   { nombre: "Hotel Ejemplo", municipio: "Abejorral", foto: "hotel-ejemplo.jpg",
+     descripcion: "Habitaciones cómodas a 2 cuadras del parque principal.",
+     beneficio: "10% de descuento presentando tu factura de Santa Sazón",
+     whatsapp: "573001234567", web: "https://..." }
+   La foto va en img/hoteles/. "beneficio", "whatsapp" y "web" son opcionales. */
+const HOTELES = [];
+
+/* Bebidas: cada grupo tiene un precio; un ítem puede tener su propio "precio" */
+const BEBIDAS = [
+  { titulo: "Jugos naturales", precio: 8000, prefijo: "Jugo de",
+    items: ["Fresa", "Mora", "Guanábana", "Lulo", "Mango"] },
+  { titulo: "Jugos especiales", precio: 10000, prefijo: "Jugo de",
+    items: ["Coco", "Maracuyá - fresa", "Mandarina - mango", "Sandía - maracuyá - mandarina", "Limonada de cereza", "Limonada de coco"] },
+  { titulo: "Sodas", precio: 9000,
+    items: ["Soda fresa - mandarina y stevia", "Soda saborizada de frutos rojos", "Soda saborizada de frutos amarillos"] },
+  { titulo: "Sangría", precio: 13000,
+    items: ["Sangría Santa Sazón tinto", "Sangría Pasión rosada"] },
+  { titulo: "Vinos", precio: 12000,
+    items: ["Vino Cabernet Sauvignon tinto", "Vino Embajador dulce y frío", "Vino rosé", "Vino caliente"] },
+  { titulo: "Licores", precio: 12000,
+    items: ["Baileys", "Nebuloso de tequila", "Cerveza"] }
+];
+
+/* Adiciones disponibles para los desayunos */
+const ADICIONES_DESAYUNO = [{ nombre: "Adiciones", multiple: true, valores: [
+  { nombre: "Calentado", extra: 4000 }
+] }];
+const PAPA = [{ nombre: "Papa", valores: ["Al vapor", "A la francesa"] }];
+const PASTA = [{ nombre: "Pasta", valores: ["Larga", "Corta"] }];
 
 const MENU = [
   {
@@ -55,10 +105,23 @@ const MENU = [
     antetitulo: "Lo mejor de la casa", titulo: "Especialidades de la casa",
     grupos: [{
       platos: [
-        { nombre: "Festín Paisa", precio: 27000, foto: "festin-paisa.jpg", destacado: true, etiqueta: "Especialidad",
-          descripcion: "Fríjoles, arroz, ensalada, arepa, huevo frito, chicharrón, tajada de maduro, aguacate y la carne que elijas (cañón, pechuga, res o carne molida). La abundancia de nuestra tierra en un solo plato. ¿Te atreves a terminarlo?" },
-        { nombre: "Típico Caribeño", precio: null, foto: "tipico-caribeno.jpg", destacado: true, etiqueta: "Próximamente",
-          descripcion: "Muy pronto en nuestra carta." }
+        { nombre: "Festín Paisa", precio: 29000, foto: "festin-paisa.jpg", destacado: true, etiqueta: "Especialidad",
+          descripcion: "Fríjoles, arroz, ensalada, arepa, huevo frito, chicharrón, chorizo, tajada de maduro, aguacate y la carne que elijas (cañón, pechuga, res o carne molida). La abundancia de nuestra tierra en un solo plato. ¿Te atreves a terminarlo?",
+          opciones: [{ nombre: "Carne", valores: ["Cañón de cerdo", "Pechuga", "Res", "Carne molida"] }] },
+        { nombre: "Típico Caribeño", precio: 25000, foto: "tipico-caribeno.jpg", destacado: true, etiqueta: "Nuevo",
+          descripcion: "Consomé de pescado, tilapia frita, arroz con coco, patacón, ensalada, bebida y postre. El sabor de la costa servido completo, de la entrada al dulce." }
+      ]
+    }]
+  },
+  {
+    id: "fin-de-semana", menu: "Fin de semana",
+    antetitulo: "Solo sábados y domingos", titulo: "Sopas de fin de semana",
+    grupos: [{
+      platos: [
+        { nombre: "Mondongo", precio: null, precioTexto: "Consultar precio", foto: "mondongo.jpg",
+          descripcion: "El mondongo paisa de toda la vida, espeso y bien sazonado, como el de los domingos en casa." },
+        { nombre: "Sancocho de Morrillo y Espinazo", precio: null, precioTexto: "Consultar precio", foto: "sancocho.jpg",
+          descripcion: "Sancocho de morrillo y espinazo cocinado sin afán, con todo el sabor del fogón." }
       ]
     }]
   },
@@ -68,41 +131,39 @@ const MENU = [
     grupos: [
       {
         subtitulo: "Desayunos paisas",
-        nota: "Todos se pueden acompañar con adición de huevos al gusto (solos, con aliños, jamón, maicitos, salchicha o tocineta) y calentado.",
+        nota: "Todos acompañados de arepa, mantequilla, cuajada y bebida. Agrégale calentado.",
         platos: [
-          { nombre: "Desayuno con Chicharrón", precio: 15000, foto: "desayuno-chicharron.jpg",
-            descripcion: "Chicharrón crocante y dorado, de los que suenan al morderlos. Pídelo con adición de huevos al gusto (solos, con aliños, jamón, maicitos, salchicha o tocineta) y calentado, y arranca el día como se debe en Antioquia." },
-          { nombre: "Desayuno con Chorizo", precio: 15000, foto: "desayuno-chorizo.jpg",
-            descripcion: "Chorizo jugoso y bien sazonado, recién salido de la plancha. Acompáñalo con adición de huevos a tu gusto y calentado para tener el sabor de la finca en tu mesa." },
-          { nombre: "Desayuno con Carne de Res", precio: 15000, foto: "desayuno-res.jpg",
-            descripcion: "Carne de res tierna y en su punto. Agrégale adición de huevos al gusto y calentado y tendrás energía de verdad para toda la jornada." },
-          { nombre: "Desayuno con Carne de Cerdo", precio: 15000, foto: "desayuno-cerdo.jpg",
-            descripcion: "Cerdo dorado por fuera y jugoso por dentro. Con adición de huevos y calentado es el desayuno completo que te deja listo para todo." },
-          { nombre: "Desayuno con Pechuga", precio: 14000, foto: "desayuno-pechuga.jpg",
-            descripcion: "Pechuga a la plancha, liviana y llena de sabor. Puedes sumarle adición de huevos al gusto y calentado." },
-          { nombre: "Desayuno con Morcilla", precio: 14000, foto: "desayuno-morcilla.jpg",
-            descripcion: "Morcilla tradicional, frita o bañada en hogao casero. Con adición de huevos y calentado es puro sabor de pueblo." }
+          { nombre: "Desayuno con Chicharrón", precio: 16000, foto: "desayuno-chicharron.jpg", opciones: ADICIONES_DESAYUNO,
+            descripcion: "Chicharrón crocante y dorado, de los que suenan al morderlos. Arranca el día como se debe en Antioquia." },
+          { nombre: "Desayuno con Chorizo", precio: 16000, foto: "desayuno-chorizo.jpg", opciones: ADICIONES_DESAYUNO,
+            descripcion: "Chorizo jugoso y bien sazonado, recién salido de la plancha. El sabor de la finca en tu mesa." },
+          { nombre: "Desayuno con Carne de Res", precio: 16000, foto: "desayuno-res.jpg", opciones: ADICIONES_DESAYUNO,
+            descripcion: "Carne de res tierna y en su punto. Energía de verdad para toda la jornada." },
+          { nombre: "Desayuno con Pechuga", precio: 15000, foto: "desayuno-pechuga.jpg", opciones: ADICIONES_DESAYUNO,
+            descripcion: "Pechuga a la plancha, liviana y llena de sabor." },
+          { nombre: "Desayuno con Cañón", precio: 15000, foto: "desayuno-cerdo.jpg", opciones: ADICIONES_DESAYUNO,
+            descripcion: "Cañón de cerdo dorado por fuera y jugoso por dentro. El desayuno completo que te deja listo para todo." },
+          { nombre: "Desayuno con Morcilla", precio: 15000, foto: "desayuno-morcilla.jpg", opciones: ADICIONES_DESAYUNO,
+            descripcion: "Morcilla tradicional, frita o bañada en hogao casero. Puro sabor de pueblo." }
         ]
       },
       {
         subtitulo: "Huevos al gusto",
+        nota: "Acompañados de arepa, mantequilla, cuajada y bebida.",
         platos: [
-          { nombre: "Huevos con Jamón", precio: 13000, foto: "huevos-jamon.jpg",
-            descripcion: "Huevos frescos con jamón, sencillos y deliciosos, como en casa pero sin lavar loza." },
-          { nombre: "Huevos con Aliños", precio: 13000, foto: "huevos-alinos.jpg",
-            descripcion: "Revueltos con tomate y cebolla al estilo de la abuela. El clásico que nunca falla." },
-          { nombre: "Huevos con Salchicha", precio: 13000, foto: "huevos-salchicha.jpg",
-            descripcion: "Huevos con salchicha dorada. El favorito de grandes y chiquitos." },
-          { nombre: "Huevos con Tocineta", precio: 13000, foto: "huevos-tocineta.jpg",
-            descripcion: "Tocineta crocante sobre huevos recién hechos. La combinación perfecta de la mañana." },
-          { nombre: "Huevos en Cacerola", precio: 12000, foto: "huevos-cacerola.jpg",
-            descripcion: "Huevos cocinados lentamente en cacerola, cremosos y calienticos. Un mimo para empezar el día." },
-          { nombre: "Huevos Solos", precio: 11000, foto: "huevos-solos.jpg",
-            descripcion: "Huevos frescos preparados a tu gusto: fritos, revueltos o pericos." },
-          { nombre: "Omelette Santa Sazón", precio: 13000, foto: "omelette.jpg",
-            descripcion: "Tortilla esponjosa rellena de mozzarella derretida y jamón premium de cerdo. Cada bocado se estira." },
-          { nombre: "Calentado (adicional)", precio: 3000, foto: "calentado.jpg",
-            descripcion: "Agrégale a tu desayuno nuestro calentado paisa de fríjoles y arroz. ¡Así sí es desayuno antioqueño!" }
+          { nombre: "Huevos al Gusto", precio: 14000, foto: "huevos-jamon.jpg", opciones: [
+              { nombre: "Preparación", valores: [
+                { nombre: "Con jamón", precio: 14000 },
+                { nombre: "Con aliños", precio: 14000 },
+                { nombre: "En cacerola", precio: 14000 },
+                { nombre: "Con salchicha", precio: 15000 },
+                { nombre: "Con tocineta", precio: 15000 }
+              ] },
+              ...ADICIONES_DESAYUNO
+            ],
+            descripcion: "Huevos frescos como más te gusten: con jamón, con aliños, en cacerola, con salchicha o con tocineta. Como en casa, pero sin lavar loza." },
+          { nombre: "Omelette con Jamón y Mozzarella", precio: 16000, foto: "omelette.jpg", opciones: ADICIONES_DESAYUNO,
+            descripcion: "Tortilla esponjosa rellena de mozzarella derretida y jamón. Cada bocado se estira." }
         ]
       }
     ]
@@ -112,51 +173,56 @@ const MENU = [
     antetitulo: "Para compartir", titulo: "Entradas",
     grupos: [{
       platos: [
-        { nombre: "Deditos de Queso con Mermelada", precio: 12000, foto: "deditos-queso.jpg",
-          descripcion: "Crocantes por fuera, con queso derretido por dentro y un toque dulce de mermelada. Pruébalos y verás que uno no alcanza." },
-        { nombre: "Montaditos", precio: 12000, foto: "montaditos.jpg",
-          descripcion: "4 arepitas o patacones con chicharrón crocante y guacamole fresco. El abrebocas perfecto para compartir… o no." }
+        { nombre: "Montaditos para 4", precio: 14000, foto: "montaditos.jpg",
+          opciones: [{ nombre: "Base", valores: ["Arepitas", "Patacones"] }],
+          descripcion: "4 arepitas o patacones con chicharrón crocante y guacamole fresco. El abrebocas perfecto para compartir… o no." },
+        { nombre: "Deditos de Queso para 4", precio: 12000, foto: "deditos-queso.jpg",
+          descripcion: "Crocantes por fuera, con queso derretido por dentro y un toque dulce de mermelada." },
+        { nombre: "Queso Crema con Mermelada de Mora", precio: 12000, foto: "queso-mora.jpg", etiqueta: "Nuevo",
+          descripcion: "Cremoso queso crema acompañado de mermelada artesanal de mora, con un toque dulce y frutal." },
+        { nombre: "Queso Crema con Mermelada de Uchuva", precio: 12000, foto: "queso-uchuva.jpg", etiqueta: "Nuevo",
+          descripcion: "Queso crema con mermelada de uchuva, en un equilibrio de notas dulces y cítricas." }
       ]
     }]
   },
   {
     id: "carnes", menu: "Carnes",
     antetitulo: "Proteína madurada y seleccionada", titulo: "Carnes a la plancha",
-    nota: "Todas incluyen ensalada, arepa y papa al vapor o a la francesa.",
+    nota: "Todas nuestras carnes vienen acompañadas de ensalada, arepa y papa al vapor o a la francesa.",
     grupos: [{
       platos: [
-        { nombre: "Volcán de Solomito (250 g)", precio: 47000, foto: "volcan-solomito.jpg", etiqueta: "Plato estrella",
-          descripcion: "Medallones de solomito bañados en licor de café, con tocineta y champiñones, sobre una cama de puré de papa gratinado. Nuestro plato estrella: una explosión de sabor." },
-        { nombre: "Churrasco (250 g)", precio: 36000, foto: "churrasco.jpg",
-          descripcion: "Corte jugoso y madurado, sellado a la perfección en la plancha. Para los verdaderos amantes de la carne. Incluye ensalada, arepa y papa al vapor o a la francesa." },
-        { nombre: "Punta de Anca (250 g)", precio: 36000, foto: "punta-anca.jpg",
-          descripcion: "Con su capita de grasa que se derrite y le da todo el sabor. Tierna, jugosa e irresistible. Incluye ensalada, arepa y papa al vapor o a la francesa." },
-        { nombre: "Costillas en Salsa BBQ (370 g)", precio: 37000, foto: "costillas-bbq.jpg",
-          descripcion: "370 g de costillas que se desprenden del hueso, glaseadas en salsa BBQ. Prepárate para chuparte los dedos. Incluye ensalada, arepa y papa al vapor o a la francesa." },
-        { nombre: "Filete de Pechuga a la Plancha (300 g)", precio: 32000, foto: "pechuga-plancha.jpg",
-          descripcion: "300 g de pechuga suave y bien sazonada, dorada al punto. Generosa, liviana y llena de sabor. Incluye ensalada, arepa y papa al vapor o a la francesa." },
-        { nombre: "Filete de Pechuga Gratinada (300 g)", precio: 35000, foto: "pechuga-gratinada.jpg",
-          descripcion: "300 g de pechuga jugosa cubierta con una capa de queso gratinado que se derrite. Más rica imposible. Incluye ensalada, arepa y papa al vapor o a la francesa." },
-        { nombre: "Cañón de Cerdo a la Plancha (300 g)", precio: 32000, foto: "canon-cerdo.jpg",
-          descripcion: "300 g del corte más fino del cerdo, tierno y dorado. Se deshace en la boca. Incluye ensalada, arepa y papa al vapor o a la francesa." },
-        { nombre: "Lengua en Salsa Criolla (250 g)", precio: 32000, foto: "lengua-criolla.jpg",
-          descripcion: "Lengua de res suavecita, bañada en salsa criolla casera. Una receta tradicional que enamora. Incluye ensalada, arepa y papa al vapor o a la francesa." }
+        { nombre: "Volcán de Solomito (230 g)", precio: 47000, foto: "volcan-solomito.jpg", etiqueta: "Plato estrella",
+          descripcion: "230 g de solomito bañados en licor de café, con tocineta y champiñones, sobre una cama de puré de papa gratinado. Nuestro plato estrella." },
+        { nombre: "Churrasco", precio: 40000, foto: "churrasco.jpg", opciones: PAPA,
+          descripcion: "Corte jugoso y madurado, sellado a la perfección en la plancha. Para los verdaderos amantes de la carne." },
+        { nombre: "Punta de Anca", precio: 40000, foto: "punta-anca.jpg", opciones: PAPA,
+          descripcion: "Con su capita de grasa que se derrite y le da todo el sabor. Tierna, jugosa e irresistible." },
+        { nombre: "Costilla en Salsa BBQ de Bocadillo", precio: 38000, foto: "costillas-bbq.jpg", opciones: PAPA,
+          descripcion: "Costillas que se desprenden del hueso, glaseadas en nuestra salsa BBQ de bocadillo. Prepárate para chuparte los dedos." },
+        { nombre: "Pechuga a la Plancha", precio: 35000, foto: "pechuga-plancha.jpg", opciones: PAPA,
+          descripcion: "Pechuga suave y bien sazonada, dorada al punto. Generosa, liviana y llena de sabor." },
+        { nombre: "Pechuga Gratinada", precio: 40000, foto: "pechuga-gratinada.jpg", opciones: PAPA,
+          descripcion: "Pechuga jugosa cubierta con una capa de queso gratinado que se derrite. Más rica imposible." },
+        { nombre: "Cañón a la Plancha", precio: 35000, foto: "canon-cerdo.jpg", opciones: PAPA,
+          descripcion: "El corte más fino del cerdo, tierno y dorado. Se deshace en la boca." },
+        { nombre: "Lengua en Salsa Criolla (250 g)", precio: 34000, foto: "lengua-criolla.jpg",
+          descripcion: "Lengua de res suavecita en salsa criolla casera, acompañada de ensalada, arepa y papa al vapor. Una receta tradicional que enamora." }
       ]
     }]
   },
   {
     id: "pastas", menu: "Pastas",
-    antetitulo: "Pasta larga o corta", titulo: "Pastas",
+    antetitulo: "Elige pasta corta o larga", titulo: "Pastas artesanales",
     grupos: [{
       platos: [
-        { nombre: "Carbonara Santa Sazón con Pechuga", precio: 25000, foto: "carbonara-pechuga.jpg",
-          descripcion: "Pasta en salsa blanca cremosa con pechuga, tocineta, champiñones, maicitos, parmesano y pan artesanal. Una tentación en cada tenedor. Elige pasta larga o corta." },
-        { nombre: "Carbonara Santa Sazón con Salmón", precio: 35000, foto: "carbonara-salmon.jpg",
-          descripcion: "Nuestra carbonara de la casa en versión gourmet, con salmón, tocineta, champiñones, maicitos, parmesano y pan artesanal. Elige pasta larga o corta." },
-        { nombre: "Pasta Bolognesa", precio: 25000, foto: "bolognesa.jpg",
-          descripcion: "Carne fina de res molida en salsa napolitana, con parmesano y pan artesanal. El clásico italiano con sazón paisa. Elige pasta larga o corta." },
-        { nombre: "Pasta con Camarones", precio: 38000, foto: "pasta-camarones.jpg",
-          descripcion: "200 g de camarones con vegetales en nuestra salsa rosada de la casa, con parmesano y pan artesanal. Sabor a mar en cada bocado. Elige pasta larga o corta." }
+        { nombre: "Carbonara Santa Sazón con Pechuga", precio: 26000, foto: "carbonara-pechuga.jpg", opciones: PASTA,
+          descripcion: "Pasta en salsa blanca cremosa con pechuga, tocineta, champiñones, maicitos, parmesano y pan artesanal." },
+        { nombre: "Carbonara Santa Sazón con Salmón", precio: 40000, foto: "carbonara-salmon.jpg", opciones: PASTA,
+          descripcion: "Nuestra carbonara en versión gourmet: salsa blanca cremosa con salmón, tocineta, champiñones, maicitos, parmesano y pan artesanal." },
+        { nombre: "Pasta Bolognesa", precio: 28000, foto: "bolognesa.jpg", opciones: PASTA,
+          descripcion: "Carne fina de res molida en salsa napolitana, con parmesano y pan artesanal. El clásico italiano con sazón paisa." },
+        { nombre: "Pasta con Camarones", precio: 40000, foto: "pasta-camarones.jpg", opciones: PASTA,
+          descripcion: "200 g de camarones con vegetales en nuestra salsa rosada de la casa, con parmesano y pan artesanal." }
       ]
     }]
   },
@@ -165,13 +231,13 @@ const MENU = [
     antetitulo: "Frescura en cada bocado", titulo: "Pescados",
     grupos: [{
       platos: [
-        { nombre: "Trucha con Camarones en Salsa Marinera", precio: 43000, foto: "trucha-camarones.jpg",
-          descripcion: "380 g de trucha bañada en 200 g de camarones en salsa marinera. Un plato abundante que conquista al primer bocado." },
-        { nombre: "Trucha al Ajillo", precio: 30000, foto: "trucha-ajillo.jpg",
+        { nombre: "Salmón a la Plancha", precio: 50000, foto: "salmon.jpg",
+          descripcion: "Salmón a la plancha bañado en reducción de balsámico y miel, acompañado de puré de papa." },
+        { nombre: "Trucha en Salsa Marinera y Camarones", precio: 48000, foto: "trucha-camarones.jpg",
+          descripcion: "380 g de trucha bañada en 200 g de camarón en salsa marinera. Un plato abundante que conquista al primer bocado." },
+        { nombre: "Trucha al Ajillo", precio: 48000, foto: "trucha-ajillo.jpg",
           descripcion: "380 g de trucha fresca con salsa de ajo dorado. Sencilla, aromática y deliciosa." },
-        { nombre: "Salmón", precio: 45000, foto: "salmon.jpg",
-          descripcion: "250 g de salmón jugoso y perfectamente cocido. La opción saludable que no sacrifica sabor." },
-        { nombre: "Consomé de Bagre Santa Sazón", precio: 13000, foto: "consome-bagre.jpg",
+        { nombre: "Consomé de Bagre Santa Sazón", precio: 15000, foto: "consome-bagre.jpg",
           descripcion: "Consomé de bagre con leche de coco, receta de la casa. Calientico, cremoso y reconfortante." }
       ]
     }]
@@ -181,22 +247,31 @@ const MENU = [
     antetitulo: "Antojos de la tarde", titulo: "Para tardear",
     grupos: [{
       platos: [
-        { nombre: "Sándwich Santa Sazón", precio: 22000, foto: "sandwich.jpg",
-          descripcion: "Pan artesanal con res desmechada o filete de pechuga apanada, jamón, mozzarella derretida y salsa de la casa, con papas. Para antojarse en la tarde." },
-        { nombre: "Burrito", precio: 20000, foto: "burrito.jpg",
-          descripcion: "Burrito con carne desmechada jugosa, acompañado de papas a la francesa. Abundante, rico y para comer con las manos." },
-        { nombre: "Chuzo de Pollo", precio: 20000, foto: "chuzo-pollo.jpg",
-          descripcion: "Chuzo de pollo dorado a la parrilla, con arepa y papas. El antojo perfecto para la tarde." }
+        { nombre: "Sándwich de Pechuga Apanada", precio: 23000, foto: "sandwich.jpg",
+          descripcion: "Pan artesanal con pechuga apanada, jamón, mozzarella derretida y salsa de la casa, con papas." },
+        { nombre: "Burrito de Res Desmechada", precio: 23000, foto: "burrito.jpg",
+          descripcion: "Burrito con carne de res desmechada jugosa, acompañado de papas a la francesa." },
+        { nombre: "Chuzo de Pollo", precio: 23000, foto: "chuzo-pollo.jpg",
+          descripcion: "Chuzo de pollo dorado a la parrilla, con arepa y papas." },
+        { nombre: "Mini Arepitas Rellenas", precio: 16000, foto: "mini-arepitas.jpg", etiqueta: "Nuevo",
+          descripcion: "Arepitas pequeñas, doraditas y bien rellenas. Para picar sin culpa." },
+        { nombre: "Montaditos de Chicharrón o Chorizo", precio: 14000, foto: "montaditos-tardear.jpg", etiqueta: "Nuevo",
+          opciones: [{ nombre: "Proteína", valores: ["Chicharrón", "Chorizo"] }],
+          descripcion: "Montaditos con chicharrón crocante o chorizo, ideales para acompañar la tarde." }
       ]
     }]
   },
   {
     id: "infantil", menu: "Infantil",
-    antetitulo: "Para los más pequeños", titulo: "Menú infantil",
+    antetitulo: "Para los más chicos", titulo: "Menú infantil",
     grupos: [{
       platos: [
-        { nombre: "Cajita Chiquis Santa Sazón", precio: 20000, foto: "cajita-chiquis.jpg",
-          descripcion: "Deditos de pechuga apanada con papitas fritas, bebida y ¡una sorpresa! Para que los más pequeños también disfruten." }
+        { nombre: "Cajita de Juli", precio: 20000, foto: "cajita-chiquis.jpg",
+          descripcion: "Deditos de pechuga apanada con papitas fritas. Para que los más pequeños también disfruten." },
+        { nombre: "Pasta Mati", precio: 18000, foto: "pasta-mati.jpg", etiqueta: "Nuevo",
+          descripcion: "Porción de spaghetti con tocineta, parmesano y salsa blanca." },
+        { nombre: "Pasta Santico", precio: 20000, foto: "pasta-santico.jpg", etiqueta: "Nuevo",
+          descripcion: "Pasta con deditos de pollo apanados y salsa blanca." }
       ]
     }]
   }

@@ -11,7 +11,12 @@
   <meta property="og:type" content="website">
   <meta property="og:title" content="Santa Sazón · Menú">
   <meta property="og:description" content="Especialistas en comida colombiana desde 2016. Mira el menú y pide por WhatsApp.">
-  <meta property="og:image" content="img/logo.png">
+  <meta property="og:url" content="https://juand123-marker.github.io/Santa-sazon/">
+  <meta property="og:image" content="https://juand123-marker.github.io/Santa-sazon/img/compartir.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:locale" content="es_CO">
+  <meta name="twitter:card" content="summary_large_image">
 
   <link rel="icon" type="image/png" href="img/logo.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -78,18 +83,74 @@
     <div class="container">
       <header class="section-head section-head--light">
         <p class="section-head__kicker">Para acompañar</p>
-        <h2 class="section-head__title">Jugos naturales</h2>
+        <h2 class="section-head__title">Bebidas</h2>
+        <p class="section-head__note">Toca una bebida para agregarla a tu pedido.</p>
         <div class="divider" aria-hidden="true"><span>✦</span></div>
       </header>
-      <div class="drinks__card">
-        <div class="drinks__prices">
-          <div class="price-pill"><span>En agua</span><strong data-precio-agua></strong></div>
-          <div class="price-pill"><span>En leche</span><strong data-precio-leche></strong></div>
-        </div>
-        <ul class="drinks__list" id="listaJugos"></ul>
+      <div class="drinks__card" id="listaBebidas"></div>
+    </div>
+    <svg class="wave" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40c240 40 480 40 720 0s480-40 720 0v40H0z"/></svg>
+  </section>
+
+  <!-- ================= DOMICILIOS ================= -->
+  <section class="section" id="domicilios">
+    <div class="container">
+      <header class="section-head">
+        <p class="section-head__kicker">Te lo llevamos</p>
+        <h2 class="section-head__title">Domicilios</h2>
+        <p class="section-head__note">Arma tu pedido en el menú y envíalo por WhatsApp a la sede más cercana.</p>
+        <div class="divider" aria-hidden="true"><span>✦</span></div>
+      </header>
+      <div class="delivery-grid" id="infoDomicilios"></div>
+      <p class="delivery-pay"><svg class="icon" aria-hidden="true"><use href="#i-moto"/></svg><span id="mediosPago"></span></p>
+    </div>
+  </section>
+
+  <!-- ================= EVENTOS ================= -->
+  <section class="events" id="eventos">
+    <svg class="wave wave--top" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40c240-40 480-40 720 0s480 40 720 0V0H0z"/></svg>
+    <div class="container">
+      <header class="section-head section-head--light">
+        <p class="section-head__kicker">Restaurante y Eventos</p>
+        <h2 class="section-head__title">Celebra con nosotros</h2>
+        <div class="divider" aria-hidden="true"><span>✦</span></div>
+      </header>
+      <p class="events__text" id="eventosTexto"></p>
+      <ul class="events__stats" id="eventosDatos"></ul>
+      <div class="events__cta">
+        <button class="btn btn--gold btn--lg" type="button" data-cotizar>
+          <svg class="icon" aria-hidden="true"><use href="#i-whatsapp"/></svg> Cotizar mi evento
+        </button>
       </div>
     </div>
     <svg class="wave" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40c240 40 480 40 720 0s480-40 720 0v40H0z"/></svg>
+  </section>
+
+  <!-- ================= HOTELES ALIADOS (se llena desde js/menu.js) ================= -->
+  <section class="section" id="hoteles" hidden>
+    <div class="container">
+      <header class="section-head">
+        <p class="section-head__kicker">Hoteles aliados</p>
+        <h2 class="section-head__title">Dónde hospedarte</h2>
+        <p class="section-head__note">¿Vienes de visita? Te recomendamos estos hoteles con los que tenemos convenio.</p>
+        <div class="divider" aria-hidden="true"><span>✦</span></div>
+      </header>
+      <div class="hotel-grid" id="listaHoteles"></div>
+    </div>
+  </section>
+
+  <!-- ================= NUESTRA HISTORIA ================= -->
+  <section class="section" id="historia">
+    <div class="container story">
+      <header class="section-head">
+        <p class="section-head__kicker">Desde 2016</p>
+        <h2 class="section-head__title">Nuestra historia</h2>
+        <div class="divider" aria-hidden="true"><span>✦</span></div>
+      </header>
+      <p>Santa Sazón nació en 2016 en Abejorral, del sueño de una mujer que encontró en su pasión por la cocina la oportunidad de transformar una necesidad en un proyecto de vida. Hoy, desde Abejorral hasta Itagüí, seguimos construyendo esta historia como una empresa familiar que trabaja con amor, calidad y dedicación.</p>
+      <p>Apoyamos a los campesinos comprando directamente los frutos de su trabajo, y generamos oportunidades para mujeres cabeza de hogar, que son parte fundamental de nuestro equipo.</p>
+      <p class="story__quote">“Un sabor que te hará decir: tenemos que volver.”</p>
+    </div>
   </section>
 
   <!-- ================= SEDES Y HORARIO ================= -->
@@ -123,11 +184,17 @@
     <div class="sheet__body">
       <h3 id="detalleTitulo"></h3>
       <p id="detalleDesc"></p>
+      <div id="detalleOpciones"></div>
       <div class="sheet__footer">
         <strong id="detallePrecio" class="price"></strong>
-        <button class="btn btn--gold" type="button" id="detallePedir">
-          <svg class="icon" aria-hidden="true"><use href="#i-whatsapp"/></svg> Pedir este plato
-        </button>
+        <div class="buy" id="detalleCompra">
+          <div class="qty">
+            <button type="button" id="detalleMenos" aria-label="Quitar uno">−</button>
+            <span id="detalleCant" aria-live="polite">1</span>
+            <button type="button" id="detalleMas" aria-label="Agregar uno">+</button>
+          </div>
+          <button class="btn btn--gold" type="button" id="detalleAgregar"><span>Agregar</span></button>
+        </div>
       </div>
     </div>
     <button class="sheet__close" type="button" data-cerrar aria-label="Cerrar">×</button>
@@ -136,12 +203,62 @@
   <!-- ================= VENTANA: ELEGIR SEDE ================= -->
   <dialog class="sheet sheet--small" id="sede" aria-labelledby="sedeTitulo">
     <div class="sheet__body">
-      <h3 id="sedeTitulo">¿A qué sede quieres pedir?</h3>
+      <h3 id="sedeTitulo">¿A qué sede quieres escribir?</h3>
       <p id="sedeTexto">Te abrimos WhatsApp con la sede que elijas.</p>
       <div class="sede-options" id="sedeOpciones"></div>
     </div>
     <button class="sheet__close" type="button" data-cerrar aria-label="Cerrar">×</button>
   </dialog>
+
+  <!-- ================= BARRA DEL PEDIDO ================= -->
+  <button class="cartbar" id="carritoBarra" type="button" hidden>
+    <span class="cartbar__count" id="carritoCuenta">0</span>
+    <span class="cartbar__label">Ver mi pedido</span>
+    <strong id="carritoBarraTotal"></strong>
+  </button>
+
+  <!-- ================= VENTANA: MI PEDIDO ================= -->
+  <dialog class="sheet" id="carrito" aria-labelledby="carritoTitulo">
+    <div class="sheet__body">
+      <h3 id="carritoTitulo">Mi pedido</h3>
+      <ul class="cart-list" id="carritoLista"></ul>
+      <form id="carritoForm" class="cart-form">
+        <div class="cart-total"><span>Total productos</span><strong id="carritoTotal"></strong></div>
+        <p class="cart-hint" id="notaDomicilio">El valor del domicilio se confirma por WhatsApp.</p>
+
+        <fieldset class="options">
+          <legend>¿Cómo lo quieres?</legend>
+          <div class="options__list">
+            <label class="opt"><input type="radio" name="entrega" value="domicilio" checked><span>Domicilio</span></label>
+            <label class="opt"><input type="radio" name="entrega" value="recoger"><span>Recoger en el restaurante</span></label>
+          </div>
+        </fieldset>
+        <fieldset class="options">
+          <legend>Sede</legend>
+          <div class="options__list" id="carritoSedes"></div>
+        </fieldset>
+
+        <label class="field"><span>Nombre</span><input name="nombre" required autocomplete="name" maxlength="60"></label>
+        <label class="field" id="campoDireccion"><span>Dirección y barrio</span><input name="direccion" autocomplete="street-address" maxlength="140" placeholder="Ej. Cra 50 #20-10, barrio Centro, apto 301"></label>
+        <label class="field"><span>Forma de pago</span>
+          <select name="pago">
+            <option>Efectivo</option>
+            <option>Transferencia</option>
+            <option>Tarjeta</option>
+          </select>
+        </label>
+        <label class="field"><span>Nota para la cocina <small>(opcional)</small></span><textarea name="nota" rows="2" maxlength="300" placeholder="Ej. sin cebolla, la carne bien asada…"></textarea></label>
+
+        <button class="btn btn--whatsapp btn--block btn--lg" type="submit">
+          <svg class="icon" aria-hidden="true"><use href="#i-whatsapp"/></svg> Enviar pedido por WhatsApp
+        </button>
+        <button class="link-btn" type="button" id="carritoVaciar">Vaciar pedido</button>
+      </form>
+    </div>
+    <button class="sheet__close" type="button" data-cerrar aria-label="Cerrar">×</button>
+  </dialog>
+
+  <div class="toast" id="aviso" role="status" aria-live="polite"></div>
 
   <!-- Íconos SVG reutilizables -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">

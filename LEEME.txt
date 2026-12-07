@@ -4,56 +4,57 @@ SANTA SAZÓN · MENÚ WEB
 ESTRUCTURA
   index.html        Estructura de la página
   css/styles.css    Diseño (colores, letras, tarjetas)
-  js/menu.js        DATOS DEL MENÚ  ← el único archivo que editas para platos y precios
-  js/app.js         Funcionamiento (buscador, ventanas, WhatsApp)
+  js/menu.js        DATOS DEL MENÚ  ← platos, precios, bebidas, domicilios y eventos
+  js/app.js         Funcionamiento (buscador, ventanas, carrito, WhatsApp)
   img/logo.png      Logo (reemplázalo por el original con el mismo nombre si lo tienes)
-  img/portada.jpg   (opcional) Foto de fondo de la portada. Si la subes, aparece sola.
+  img/compartir.jpg Imagen que sale al compartir el enlace por WhatsApp/Facebook (1200x630)
   img/platos/       Fotos de los platos
-  .nojekyll         Archivo vacío para que GitHub Pages publique tal cual (no lo borres)
 
 FOTOS DE LOS PLATOS
   Guárdalas en img/platos/ con EXACTAMENTE estos nombres (minúscula, sin tildes, .jpg).
   Recomendado: horizontales (4:3), 1200 px de ancho, máximo 250 KB cada una.
   Si falta una foto, esa tarjeta muestra "Foto próximamente".
 
-  festin-paisa.jpg           Festín Paisa
-  tipico-caribeno.jpg        Típico Caribeño
-  desayuno-chicharron.jpg    Desayuno con Chicharrón
-  desayuno-chorizo.jpg       Desayuno con Chorizo
-  desayuno-res.jpg           Desayuno con Carne de Res
-  desayuno-cerdo.jpg         Desayuno con Carne de Cerdo
-  desayuno-pechuga.jpg       Desayuno con Pechuga
-  desayuno-morcilla.jpg      Desayuno con Morcilla
-  huevos-jamon.jpg           Huevos con Jamón
-  huevos-alinos.jpg          Huevos con Aliños
-  huevos-salchicha.jpg       Huevos con Salchicha
-  huevos-tocineta.jpg        Huevos con Tocineta
-  huevos-cacerola.jpg        Huevos en Cacerola
-  huevos-solos.jpg           Huevos Solos
-  omelette.jpg               Omelette Santa Sazón
-  calentado.jpg              Calentado (adicional)
-  deditos-queso.jpg          Deditos de Queso con Mermelada
-  montaditos.jpg             Montaditos
-  volcan-solomito.jpg        Volcán de Solomito (250 g)
-  churrasco.jpg              Churrasco (250 g)
-  punta-anca.jpg             Punta de Anca (250 g)
-  costillas-bbq.jpg          Costillas en Salsa BBQ (370 g)
-  pechuga-plancha.jpg        Filete de Pechuga a la Plancha (300 g)
-  pechuga-gratinada.jpg      Filete de Pechuga Gratinada (300 g)
-  canon-cerdo.jpg            Cañón de Cerdo a la Plancha (300 g)
-  lengua-criolla.jpg         Lengua en Salsa Criolla (250 g)
-  carbonara-pechuga.jpg      Carbonara Santa Sazón con Pechuga
-  carbonara-salmon.jpg       Carbonara Santa Sazón con Salmón
-  bolognesa.jpg              Pasta Bolognesa
-  pasta-camarones.jpg        Pasta con Camarones
-  trucha-camarones.jpg       Trucha con Camarones en Salsa Marinera
-  trucha-ajillo.jpg          Trucha al Ajillo
-  salmon.jpg                 Salmón
-  consome-bagre.jpg          Consomé de Bagre Santa Sazón
-  sandwich.jpg               Sándwich Santa Sazón
-  burrito.jpg                Burrito
-  chuzo-pollo.jpg            Chuzo de Pollo
-  cajita-chiquis.jpg         Cajita Chiquis Santa Sazón
+  festin-paisa.jpg             Festín Paisa
+  tipico-caribeno.jpg          Típico Caribeño
+  mondongo.jpg                 Mondongo   ← FALTA
+  sancocho.jpg                 Sancocho de Morrillo y Espinazo   ← FALTA
+  desayuno-chicharron.jpg      Desayuno con Chicharrón   ← FALTA
+  desayuno-chorizo.jpg         Desayuno con Chorizo
+  desayuno-res.jpg             Desayuno con Carne de Res   ← FALTA
+  desayuno-pechuga.jpg         Desayuno con Pechuga   ← FALTA
+  desayuno-cerdo.jpg           Desayuno con Cañón   ← FALTA
+  desayuno-morcilla.jpg        Desayuno con Morcilla
+  huevos-jamon.jpg             Huevos al Gusto   ← FALTA
+  omelette.jpg                 Omelette con Jamón y Mozzarella   ← FALTA
+  montaditos.jpg               Montaditos para 4
+  deditos-queso.jpg            Deditos de Queso para 4   ← FALTA
+  queso-mora.jpg               Queso Crema con Mermelada de Mora   ← FALTA
+  queso-uchuva.jpg             Queso Crema con Mermelada de Uchuva   ← FALTA
+  volcan-solomito.jpg          Volcán de Solomito (230 g)
+  churrasco.jpg                Churrasco   ← FALTA
+  punta-anca.jpg               Punta de Anca
+  costillas-bbq.jpg            Costilla en Salsa BBQ de Bocadillo
+  pechuga-plancha.jpg          Pechuga a la Plancha
+  pechuga-gratinada.jpg        Pechuga Gratinada
+  canon-cerdo.jpg              Cañón a la Plancha   ← FALTA
+  lengua-criolla.jpg           Lengua en Salsa Criolla (250 g)
+  carbonara-pechuga.jpg        Carbonara Santa Sazón con Pechuga
+  carbonara-salmon.jpg         Carbonara Santa Sazón con Salmón
+  bolognesa.jpg                Pasta Bolognesa
+  pasta-camarones.jpg          Pasta con Camarones
+  salmon.jpg                   Salmón a la Plancha
+  trucha-camarones.jpg         Trucha en Salsa Marinera y Camarones
+  trucha-ajillo.jpg            Trucha al Ajillo
+  consome-bagre.jpg            Consomé de Bagre Santa Sazón
+  sandwich.jpg                 Sándwich de Pechuga Apanada
+  burrito.jpg                  Burrito de Res Desmechada
+  chuzo-pollo.jpg              Chuzo de Pollo   ← FALTA
+  mini-arepitas.jpg            Mini Arepitas Rellenas   ← FALTA
+  montaditos-tardear.jpg       Montaditos de Chicharrón o Chorizo   ← FALTA
+  cajita-chiquis.jpg           Cajita de Juli
+  pasta-mati.jpg               Pasta Mati   ← FALTA
+  pasta-santico.jpg            Pasta Santico   ← FALTA
 
 CAMBIAR UN PRECIO O UN PLATO
   Abre js/menu.js, busca el plato y cambia el número de precio (sin puntos: 36000).

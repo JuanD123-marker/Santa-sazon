@@ -13,15 +13,19 @@
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const normalizar = s => String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
   const RUTA_FOTOS = "img/platos/";
+  const CLAVE_CARRITO = "santasazon-carrito-v1";
 
-  /* Índice plano de platos para el buscador y el detalle */
+  /* Índice plano de todo lo que se puede pedir (platos + jugos) */
   const platos = [];
+
+  /* Un valor de opción puede ser texto o { nombre, precio } / { nombre, extra } */
+  const valorNombre = v => typeof v === "string" ? v : v.nombre;
 
   /* ---------- Tarjeta de plato ---------- */
   function tarjeta(p, idx) {
     const clases = ["dish"];
     if (p.destacado) clases.push("dish--featured");
-    const precio = p.precio != null ? `<span class="price">${pesos(p.precio)}</span>` : `<span class="price price--soon">Próximamente</span>`;
+    const precio = p.precio != null ? `<span class="price">${p.desde ? "<small>desde</small> " : ""}${pesos(p.precio)}</span>` : `<span class="price price--soon">${esc(p.precioTexto || "Próximamente")}</span>`;
     return `
       <article class="${clases.join(" ")}" data-idx="${idx}" tabindex="0" role="button" aria-label="Ver ${esc(p.nombre)}">
         <div class="dish__media">
@@ -32,16 +36,27 @@
         <div class="dish__body">
           <h3 class="dish__name">${esc(p.nombre)}</h3>
           <p class="dish__desc">${esc(p.descripcion)}</p>
-          <div class="dish__footer">${precio}<span class="dish__more">Ver más →</span></div>
+          <div class="dish__footer">${precio}${p.precio != null ? `<span class="dish__add">+ Agregar</span>` : ""}</div>
         </div>
       </article>`;
+  }
+
+  /* Precio mínimo si las opciones definen el precio (para mostrar "desde") */
+  function prepararPlato(p) {
+    const opcPrecio = (p.opciones || []).find(o => !o.multiple && o.valores.some(v => typeof v === "object" && v.precio != null));
+    if (opcPrecio) {
+      const precios = opcPrecio.valores.map(v => v.precio).filter(n => n != null);
+      const min = Math.min(...precios);
+      return { ...p, precio: min, desde: precios.some(n => n !== min) };
+    }
+    return p;
   }
 
   /* ---------- Secciones del menú ---------- */
   function renderMenu() {
     const html = MENU.map(sec => {
       const grupos = sec.grupos.map(g => {
-        const items = g.platos.map(p => { platos.push({ ...p, seccion: sec.id }); return tarjeta(p, platos.length - 1); }).join("");
+        const items = g.platos.map(p => { platos.push({ ...prepararPlato(p), seccion: sec.id }); return tarjeta(platos[platos.length - 1], platos.length - 1); }).join("");
         const cols = g.platos[0]?.destacado ? "grid grid--featured" : (g.platos.length >= 5 ? "grid grid--3" : "grid");
         return `
           <div class="group">
@@ -74,13 +89,26 @@
   }
 
   /* ---------- Bebidas ---------- */
-  function renderJugos() {
-    $("[data-precio-agua]").textContent = pesos(JUGOS.precioAgua);
-    $("[data-precio-leche]").textContent = pesos(JUGOS.precioLeche);
-    $("#listaJugos").innerHTML = JUGOS.sabores.map(s => `<li>${esc(s)}</li>`).join("");
+  function renderBebidas() {
+    $("#listaBebidas").innerHTML = BEBIDAS.map(g => {
+      const items = g.items.map(it => {
+        const nombre = typeof it === "string" ? it : it.nombre;
+        const precio = typeof it === "object" && it.precio != null ? it.precio : g.precio;
+        /* "prefijo" del grupo (ej. "Jugo de") para que el pedido diga "Jugo de mora" */
+        const nombrePedido = g.prefijo && !/^limonada/i.test(nombre) ? `${g.prefijo} ${nombre.toLowerCase()}` : nombre;
+        platos.push({ nombre, nombrePedido, descripcion: g.titulo, precio, foto: null, seccion: "bebidas" });
+        const propio = precio !== g.precio ? ` <small>${pesos(precio)}</small>` : "";
+        return `<li><button type="button" class="drink" data-idx="${platos.length - 1}"><span>${esc(nombre)}${propio}</span><b aria-hidden="true">+</b></button></li>`;
+      }).join("");
+      return `
+        <div class="drinks__group">
+          <h3><span>${esc(g.titulo)}</span><strong>${pesos(g.precio)}</strong></h3>
+          <ul class="drinks__list">${items}</ul>
+        </div>`;
+    }).join("");
   }
 
-  /* ---------- Sedes y horario ---------- */
+  /* ---------- Sedes, horario y domicilios ---------- */
   function renderSedes() {
     const sedes = NEGOCIO.sedes.map(s => `
       <article class="info-card">
@@ -101,11 +129,53 @@
         </div>
       </article>`;
     $("#infoSedes").innerHTML = sedes + horario;
+
+    $("#infoDomicilios").innerHTML = NEGOCIO.domicilios.map(d => `
+      <article class="delivery-card">
+        <h3>${esc(d.sede)}</h3>
+        <dl>
+          <dt>Cobertura</dt><dd>${esc(d.zonas)}</dd>
+          <dt>Costo del domicilio</dt><dd>${esc(d.costo)}</dd>
+        </dl>
+      </article>`).join("");
+    $("#mediosPago").textContent = NEGOCIO.mediosPago;
+  }
+
+  /* ---------- Eventos ---------- */
+  function renderEventos() {
+    const ev = NEGOCIO.eventos;
+    $("#eventosTexto").textContent = ev.texto;
+    $("#eventosDatos").innerHTML = ev.datos.map(([n, t]) => `<li><strong>${esc(n)}</strong><span>${esc(t)}</span></li>`).join("");
+  }
+
+  /* ---------- Hoteles aliados ---------- */
+  function renderHoteles() {
+    const lista = typeof HOTELES !== "undefined" ? HOTELES : [];
+    $("#hoteles").hidden = lista.length === 0;
+    $("#listaHoteles").innerHTML = lista.map(h => `
+      <article class="hotel">
+        <div class="hotel__media${h.foto ? "" : " is-empty"}">
+          ${h.foto ? `<img src="img/hoteles/${esc(h.foto)}" alt="${esc(h.nombre)}" loading="lazy" decoding="async" width="800" height="600">` : ""}
+          <div class="placeholder"><svg class="icon"><use href="#i-pin"/></svg>${esc(h.municipio || "")}</div>
+        </div>
+        <div class="hotel__body">
+          <p class="hotel__place"><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg>${esc(h.municipio || "")}</p>
+          <h3>${esc(h.nombre)}</h3>
+          ${h.descripcion ? `<p>${esc(h.descripcion)}</p>` : ""}
+          ${h.beneficio ? `<p class="hotel__perk">${esc(h.beneficio)}</p>` : ""}
+          <div class="info-card__actions">
+            ${h.whatsapp ? `<a class="chip chip--solid" href="${waLink(h.whatsapp, `Hola, vengo de parte de Santa Sazón y quiero información para hospedarme.`)}" target="_blank" rel="noopener">WhatsApp</a>` : ""}
+            ${h.web ? `<a class="chip" href="${esc(h.web)}" target="_blank" rel="noopener">Ver hotel</a>` : ""}
+          </div>
+        </div>
+      </article>`).join("");
+    $$("#listaHoteles img").forEach(img => img.addEventListener("error", () => img.parentElement.classList.add("is-empty"), { once: true }));
   }
 
   /* ---------- Navegación por categorías ---------- */
   function renderNav() {
-    const enlaces = [...MENU.map(s => [s.id, s.menu]), ["bebidas", "Bebidas"], ["contacto", "Sedes"]];
+    const enlaces = [...MENU.map(s => [s.id, s.menu]), ["bebidas", "Bebidas"], ["domicilios", "Domicilios"], ["eventos", "Eventos"], ["hoteles", "Hoteles"], ["contacto", "Sedes"]]
+      .filter(([id]) => !document.getElementById(id)?.hidden);
     const track = $("#catnav");
     track.innerHTML = enlaces.map(([id, t]) => `<a href="#${id}" data-id="${id}">${esc(t)}</a>`).join("");
 
@@ -138,13 +208,16 @@
       t = setTimeout(() => {
         const q = normalizar(input.value.trim());
         let visibles = 0;
-        $$(".dish").forEach(card => {
-          const p = platos[card.dataset.idx];
+        $$(".dish, .drink").forEach(el => {
+          const p = platos[el.dataset.idx];
           const ok = !q || normalizar(p.nombre + " " + p.descripcion).includes(q);
-          card.hidden = !ok; if (ok) visibles++;
+          (el.classList.contains("drink") ? el.parentElement : el).hidden = !ok;
+          if (ok) visibles++;
         });
         $$(".group").forEach(g => { g.hidden = !$$(".dish", g).some(c => !c.hidden); });
         $$(".menu-section").forEach(s => { s.hidden = !$$(".group", s).some(g => !g.hidden); });
+        $$(".drinks__group").forEach(g => { g.hidden = !$$("li", g).some(li => !li.hidden); });
+        $("#bebidas").hidden = !!q && !$$("#listaBebidas li").some(li => !li.hidden);
         vacio.hidden = visibles > 0;
       }, 120);
     });
@@ -153,18 +226,17 @@
   /* ---------- WhatsApp ---------- */
   const waLink = (numero, texto) => `https://wa.me/${numero}?text=${encodeURIComponent(texto)}`;
 
-  function abrirSede(texto = NEGOCIO.mensajePedido, plato = null) {
-    const dlg = $("#sede");
-    $("#sedeTexto").textContent = plato ? `Vas a pedir: ${plato}. Elige la sede y te abrimos WhatsApp.` : "Te abrimos WhatsApp con la sede que elijas.";
+  function abrirSede(texto = NEGOCIO.mensajePedido, titulo = "¿A qué sede quieres escribir?") {
+    $("#sedeTitulo").textContent = titulo;
     $("#sedeOpciones").innerHTML = NEGOCIO.sedes.map(s =>
       `<a class="btn btn--gold btn--block" href="${waLink(s.whatsapp, texto)}" target="_blank" rel="noopener">${esc(s.nombre)}</a>`).join("");
-    abrir(dlg);
+    abrir($("#sede"));
   }
 
   /* ---------- Ventanas (dialog) ---------- */
   function abrir(dlg) {
     $$("dialog[open]").forEach(d => d !== dlg && d.close());
-    if (typeof dlg.showModal === "function") dlg.showModal(); else dlg.setAttribute("open", "");
+    if (typeof dlg.showModal === "function") { if (!dlg.open) dlg.showModal(); } else dlg.setAttribute("open", "");
     document.body.classList.add("no-scroll");
   }
   function initDialogs() {
@@ -174,28 +246,215 @@
     });
   }
 
+  /* ---------- Detalle del plato (con opciones y cantidad) ---------- */
+  let detalle = null; // { idx, cant }
+
+  function precioElegido(p) {
+    let precio = p.precio;
+    let extra = 0;
+    const elegidas = [];
+    (p.opciones || []).forEach((o, oi) => {
+      if (o.multiple) {
+        const marcadas = $$(`input[name="op${oi}"]:checked`, $("#detalleOpciones")).map(i => o.valores[i.value]);
+        marcadas.forEach(v => { extra += v.extra || 0; });
+        if (marcadas.length) elegidas.push(`${o.nombre}: ${marcadas.map(valorNombre).join(", ")}`);
+      } else {
+        const i = $(`input[name="op${oi}"]:checked`, $("#detalleOpciones"));
+        if (!i) return;
+        const v = o.valores[i.value];
+        if (typeof v === "object" && v.precio != null) precio = v.precio;
+        if (typeof v === "object" && v.extra) extra += v.extra;
+        elegidas.push(`${o.nombre}: ${valorNombre(v)}`);
+      }
+    });
+    return { unit: precio + extra, elegidas };
+  }
+
+  function actualizarBotonDetalle() {
+    const p = platos[detalle.idx];
+    const { unit } = precioElegido(p);
+    $("#detalleCant").textContent = detalle.cant;
+    $("#detallePrecio").textContent = pesos(unit);
+    $("#detalleAgregar span").textContent = `Agregar · ${pesos(unit * detalle.cant)}`;
+  }
+
   function abrirDetalle(idx) {
     const p = platos[idx]; if (!p) return;
+    detalle = { idx: Number(idx), cant: 1 };
     const dlg = $("#detalle");
     const media = $(".sheet__media", dlg);
     const img = $("#detalleFoto");
+    media.hidden = !p.foto;
     media.classList.remove("is-empty");
     img.onerror = () => media.classList.add("is-empty");
-    img.src = RUTA_FOTOS + p.foto; img.alt = p.nombre;
+    if (p.foto) { img.src = RUTA_FOTOS + p.foto; img.alt = p.nombre; }
     $("#detalleTitulo").textContent = p.nombre;
     $("#detalleDesc").textContent = p.descripcion;
-    $("#detallePrecio").textContent = p.precio != null ? pesos(p.precio) : "Próximamente";
-    const btn = $("#detallePedir");
-    btn.hidden = p.precio == null;
-    btn.onclick = () => abrirSede(`Hola Santa Sazón, quiero pedir: ${p.nombre} 😋`, p.nombre);
+
+    $("#detalleOpciones").innerHTML = (p.opciones || []).map((o, oi) => `
+      <fieldset class="options">
+        <legend>${esc(o.nombre)}${o.multiple ? " <small>(opcional)</small>" : ""}</legend>
+        <div class="options__list">
+          ${o.valores.map((v, vi) => {
+            const extraTxt = typeof v === "object" ? (v.extra ? ` +${pesos(v.extra)}` : (v.precio != null ? ` · ${pesos(v.precio)}` : "")) : "";
+            return `<label class="opt"><input type="${o.multiple ? "checkbox" : "radio"}" name="op${oi}" value="${vi}" ${!o.multiple && vi === 0 ? "checked" : ""}><span>${esc(valorNombre(v))}${extraTxt}</span></label>`;
+          }).join("")}
+        </div>
+      </fieldset>`).join("");
+
+    const disponible = p.precio != null;
+    $("#detalleCompra").hidden = !disponible;
+    if (disponible) actualizarBotonDetalle();
+    else $("#detallePrecio").textContent = p.precioTexto || "Próximamente";
     abrir(dlg);
   }
 
-  /* ---------- Eventos ---------- */
+  function initDetalle() {
+    $("#detalleOpciones").addEventListener("change", actualizarBotonDetalle);
+    $("#detalleMenos").addEventListener("click", () => { if (detalle.cant > 1) { detalle.cant--; actualizarBotonDetalle(); } });
+    $("#detalleMas").addEventListener("click", () => { if (detalle.cant < 50) { detalle.cant++; actualizarBotonDetalle(); } });
+    $("#detalleAgregar").addEventListener("click", () => {
+      const p = platos[detalle.idx];
+      const { unit, elegidas } = precioElegido(p);
+      agregarAlCarrito({ idx: detalle.idx, nombre: p.nombrePedido || p.nombre, opciones: elegidas, unit, cant: detalle.cant });
+      $("#detalle").close();
+      aviso(`${detalle.cant} × ${p.nombre} agregado al pedido`);
+    });
+  }
+
+  /* ---------- Carrito ---------- */
+  let carrito = [];
+
+  function cargarCarrito() {
+    try {
+      const guardado = JSON.parse(localStorage.getItem(CLAVE_CARRITO) || "[]");
+      /* Solo conserva lo que sigue existiendo con el mismo nombre */
+      carrito = guardado.filter(it => platos[it.idx] && (platos[it.idx].nombrePedido || platos[it.idx].nombre) === it.nombre && it.cant > 0);
+    } catch { carrito = []; }
+  }
+  const guardarCarrito = () => { try { localStorage.setItem(CLAVE_CARRITO, JSON.stringify(carrito)); } catch { /* modo privado */ } };
+  const totalCarrito = () => carrito.reduce((s, it) => s + it.unit * it.cant, 0);
+  const unidades = () => carrito.reduce((s, it) => s + it.cant, 0);
+
+  function agregarAlCarrito(item) {
+    const clave = it => it.idx + "|" + it.opciones.join(";");
+    const existente = carrito.find(it => clave(it) === clave(item));
+    if (existente) existente.cant += item.cant; else carrito.push(item);
+    guardarCarrito();
+    pintarCarrito();
+  }
+
+  function pintarCarrito() {
+    const n = unidades();
+    const barra = $("#carritoBarra");
+    barra.hidden = n === 0;
+    document.body.classList.toggle("has-cart", n > 0);
+    $("#carritoCuenta").textContent = n;
+    $("#carritoBarraTotal").textContent = pesos(totalCarrito());
+
+    $("#carritoLista").innerHTML = carrito.length ? carrito.map((it, i) => `
+      <li class="cart-item">
+        <div class="cart-item__info">
+          <strong>${esc(it.nombre)}</strong>
+          ${it.opciones.length ? `<small>${esc(it.opciones.join(" · "))}</small>` : ""}
+          <span class="cart-item__price">${pesos(it.unit * it.cant)}</span>
+        </div>
+        <div class="qty qty--sm">
+          <button type="button" data-menos="${i}" aria-label="Quitar uno">−</button>
+          <span>${it.cant}</span>
+          <button type="button" data-mas="${i}" aria-label="Agregar uno">+</button>
+        </div>
+      </li>`).join("") : `<li class="cart-empty">Tu pedido está vacío. Agrega platos desde el menú.</li>`;
+    $("#carritoTotal").textContent = pesos(totalCarrito());
+    $("#carritoForm").hidden = carrito.length === 0;
+  }
+
+  function initCarrito() {
+    cargarCarrito();
+
+    /* Sedes en el formulario */
+    $("#carritoSedes").innerHTML = NEGOCIO.sedes.map((s, i) =>
+      `<label class="opt"><input type="radio" name="sede" value="${i}" ${i === 0 ? "checked" : ""} required><span>${esc(s.nombre)}</span></label>`).join("");
+
+    /* Recordar los datos del cliente para la próxima vez */
+    const CLAVE_DATOS = "santasazon-cliente-v1";
+    const form = $("#carritoForm");
+    try {
+      const d = JSON.parse(localStorage.getItem(CLAVE_DATOS) || "{}");
+      ["nombre", "direccion"].forEach(k => { if (d[k]) form.elements[k].value = d[k]; });
+      if (d.sede != null && form.elements.sede[d.sede]) form.elements.sede[d.sede].checked = true;
+    } catch { /* sin datos */ }
+
+    const actualizarEntrega = () => {
+      const domicilio = form.elements.entrega.value === "domicilio";
+      $("#campoDireccion").hidden = !domicilio;
+      form.elements.direccion.required = domicilio;
+      $("#notaDomicilio").hidden = !domicilio;
+    };
+    form.addEventListener("change", e => { if (e.target.name === "entrega") actualizarEntrega(); });
+    actualizarEntrega();
+
+    $("#carritoBarra").addEventListener("click", () => abrir($("#carrito")));
+
+    $("#carritoLista").addEventListener("click", e => {
+      const b = e.target.closest("button"); if (!b) return;
+      const i = Number(b.dataset.mas ?? b.dataset.menos);
+      if (b.dataset.mas != null) carrito[i].cant++;
+      else if (--carrito[i].cant <= 0) carrito.splice(i, 1);
+      guardarCarrito(); pintarCarrito();
+    });
+
+    $("#carritoVaciar").addEventListener("click", () => {
+      if (!confirm("¿Vaciar todo el pedido?")) return;
+      carrito = []; guardarCarrito(); pintarCarrito();
+    });
+
+    form.addEventListener("submit", e => {
+      e.preventDefault();
+      if (!carrito.length) return;
+      const f = form.elements;
+      const sede = NEGOCIO.sedes[Number(f.sede.value)];
+      const domicilio = f.entrega.value === "domicilio";
+      try { localStorage.setItem(CLAVE_DATOS, JSON.stringify({ nombre: f.nombre.value.trim(), direccion: f.direccion.value.trim(), sede: Number(f.sede.value) })); } catch { /* */ }
+
+      const lineas = carrito.map(it =>
+        `• ${it.cant} × ${it.nombre}${it.opciones.length ? ` (${it.opciones.join(", ")})` : ""} — ${pesos(it.unit * it.cant)}`);
+      const texto = [
+        `Hola Santa Sazón ${sede.nombre} 😋, quiero hacer este pedido:`,
+        "",
+        ...lineas,
+        "",
+        `*Total productos: ${pesos(totalCarrito())}*${domicilio ? " (+ domicilio)" : ""}`,
+        "",
+        `Entrega: ${domicilio ? "Domicilio" : "Recoger en el restaurante"}`,
+        `Nombre: ${f.nombre.value.trim()}`,
+        domicilio ? `Dirección: ${f.direccion.value.trim()}` : null,
+        `Pago: ${f.pago.value}`,
+        f.nota.value.trim() ? `Nota: ${f.nota.value.trim()}` : null
+      ].filter(l => l != null).join("\n");
+
+      window.open(waLink(sede.whatsapp, texto), "_blank", "noopener");
+    });
+
+    pintarCarrito();
+  }
+
+  /* ---------- Aviso breve ---------- */
+  let avisoT;
+  function aviso(texto) {
+    const el = $("#aviso");
+    el.textContent = texto;
+    el.classList.add("is-visible");
+    clearTimeout(avisoT);
+    avisoT = setTimeout(() => el.classList.remove("is-visible"), 2200);
+  }
+
+  /* ---------- Eventos de la página ---------- */
   function initEventos() {
     document.addEventListener("click", e => {
       if (e.target.closest("[data-pedir]")) { abrirSede(); return; }
-      const card = e.target.closest(".dish");
+      if (e.target.closest("[data-cotizar]")) { abrirSede(NEGOCIO.eventos.mensaje, "¿Con qué sede quieres cotizar?"); return; }
+      const card = e.target.closest(".dish, .drink");
       if (card) abrirDetalle(card.dataset.idx);
     });
     document.addEventListener("keydown", e => {
@@ -213,10 +472,14 @@
 
   /* ---------- Inicio ---------- */
   renderMenu();
-  renderJugos();
+  renderBebidas();
   renderSedes();
+  renderEventos();
+  renderHoteles();
   renderNav();
   initBuscador();
   initDialogs();
+  initDetalle();
+  initCarrito();
   initEventos();
 })();
