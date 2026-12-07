@@ -70,7 +70,7 @@ const NEGOCIO = {
 };
 
 /* Hoteles aliados (convenio). Si la lista queda vacía, la sección no aparece.
-   - fotos:     todas las fotos que quieras, en img/hoteles/. En la página se ve solo
+   - fotos:     todas las fotos que quieras, en img/hoteles/ (o direcciones web https://...). En la página se ve solo
                 la PRIMERA (pon la mejor); al tocarla se abren todas en la galería.
    - servicios: lista corta (Wifi, Parqueadero, Desayuno incluido…).
    - whatsapp:  número con 57 adelante, sin espacios (ej. "573001234567").
@@ -84,7 +84,14 @@ const HOTELES = [
     descripcion: "Aquí va una descripción corta del hotel: qué lo hace especial, qué tan cerca está del restaurante y para quién es ideal.",
     servicios: ["Wifi", "Parqueadero", "Desayuno incluido"],
     beneficio: "Aquí va el beneficio del convenio para nuestros clientes",
-    fotos: [] },
+    /* Fotos de ejemplo (Unsplash, licencia gratuita): reemplazar por las del hotel */
+    fotos: [
+      "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?w=1400&q=75&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1549638441-b787d2e11f14?w=1400&q=75&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1631049552057-403cdb8f0658?w=1400&q=75&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1578683010236-d716f9a3f461?w=1400&q=75&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1737517302831-e7b8a8eaa97c?w=1400&q=75&auto=format&fit=crop"
+    ] },
   { nombre: "Hotel aliado 2 (ejemplo)", municipio: "Abejorral",
     descripcion: "Aquí va una descripción corta del hotel: qué lo hace especial, qué tan cerca está del restaurante y para quién es ideal.",
     servicios: ["Wifi", "Habitaciones familiares", "Vista al pueblo"],
@@ -117,6 +124,20 @@ const BEBIDAS = [
 const ADICIONES_DESAYUNO = [{ nombre: "Adiciones", multiple: true, valores: [
   { nombre: "Calentado", extra: 4000 }
 ] }];
+
+/* Adición de huevos para los desayunos paisas.
+   Cuando tengan el precio: pon extra en cada opción (ej. { nombre: "Solos", extra: 3000 })
+   y borra la línea porConfirmar. */
+const HUEVOS_DESAYUNO = { nombre: "Adición de huevos", porConfirmar: true, valores: [
+  { nombre: "Sin huevos", ninguno: true },
+  { nombre: "Solos" },
+  { nombre: "Con aliños" },
+  { nombre: "Con jamón" },
+  { nombre: "Con maicitos" },
+  { nombre: "Con salchicha" },
+  { nombre: "Con tocineta" }
+] };
+const DESAYUNO_PAISA = [HUEVOS_DESAYUNO, ...ADICIONES_DESAYUNO];
 const PAPA = [{ nombre: "Papa", valores: ["Al vapor", "A la francesa"] }];
 const PASTA = [{ nombre: "Pasta", valores: ["Larga", "Corta"] }];
 
@@ -152,19 +173,19 @@ const MENU = [
     grupos: [
       {
         subtitulo: "Desayunos paisas",
-        nota: "Todos acompañados de arepa, mantequilla, cuajada y bebida. Agrégale calentado.",
+        nota: "Todos acompañados de arepa, mantequilla, cuajada y bebida. Agrégale huevos al gusto y calentado.",
         platos: [
-          { nombre: "Desayuno con Chicharrón", precio: 16000, foto: "desayuno-chicharron.jpg", opciones: ADICIONES_DESAYUNO,
+          { nombre: "Desayuno con Chicharrón", precio: 16000, foto: "desayuno-chicharron.jpg", opciones: DESAYUNO_PAISA,
             descripcion: "Chicharrón crocante y dorado, de los que suenan al morderlos. Arranca el día como se debe en Antioquia." },
-          { nombre: "Desayuno con Chorizo", precio: 16000, foto: "desayuno-chorizo.jpg", opciones: ADICIONES_DESAYUNO,
+          { nombre: "Desayuno con Chorizo", precio: 16000, foto: "desayuno-chorizo.jpg", opciones: DESAYUNO_PAISA,
             descripcion: "Chorizo jugoso y bien sazonado, recién salido de la plancha. El sabor de la finca en tu mesa." },
-          { nombre: "Desayuno con Carne de Res", precio: 16000, foto: "desayuno-res.jpg", opciones: ADICIONES_DESAYUNO,
+          { nombre: "Desayuno con Carne de Res", precio: 16000, foto: "desayuno-res.jpg", opciones: DESAYUNO_PAISA,
             descripcion: "Carne de res tierna y en su punto. Energía de verdad para toda la jornada." },
-          { nombre: "Desayuno con Pechuga", precio: 15000, foto: "desayuno-pechuga.jpg", opciones: ADICIONES_DESAYUNO,
+          { nombre: "Desayuno con Pechuga", precio: 15000, foto: "desayuno-pechuga.jpg", opciones: DESAYUNO_PAISA,
             descripcion: "Pechuga a la plancha, liviana y llena de sabor." },
-          { nombre: "Desayuno con Cañón", precio: 15000, foto: "desayuno-cerdo.jpg", opciones: ADICIONES_DESAYUNO,
+          { nombre: "Desayuno con Cañón", precio: 15000, foto: "desayuno-cerdo.jpg", opciones: DESAYUNO_PAISA,
             descripcion: "Cañón de cerdo dorado por fuera y jugoso por dentro. El desayuno completo que te deja listo para todo." },
-          { nombre: "Desayuno con Morcilla", precio: 15000, foto: "desayuno-morcilla.jpg", opciones: ADICIONES_DESAYUNO,
+          { nombre: "Desayuno con Morcilla", precio: 15000, foto: "desayuno-morcilla.jpg", opciones: DESAYUNO_PAISA,
             descripcion: "Morcilla tradicional, frita o bañada en hogao casero. Puro sabor de pueblo." }
         ]
       },

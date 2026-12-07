@@ -14,6 +14,8 @@
   const normalizar = s => String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
   const RUTA_FOTOS = "img/platos/";
   const RUTA_HOTELES = "img/hoteles/";
+  /* Una foto puede ser un archivo de la carpeta o una dirección web completa (https://...) */
+  const rutaFoto = (ruta, f) => /^https?:\/\//i.test(f) ? f : ruta + f;
   const CLAVE_CARRITO = "santasazon-carrito-v1";
 
   /* Índice plano de todo lo que se puede pedir (platos + jugos) */
@@ -33,7 +35,7 @@
         <div class="carousel__track">
           ${fotos.map((f, i) => `
             <div class="carousel__slide">
-              <img src="${ruta}${esc(f)}" alt="${esc(alt)}${varias ? ` · foto ${i + 1}` : ""}" decoding="async" ${i ? 'loading="lazy"' : ""}>
+              <img src="${esc(rutaFoto(ruta, f))}" alt="${esc(alt)}${varias ? ` · foto ${i + 1}` : ""}" decoding="async" ${i ? 'loading="lazy"' : ""}>
               <div class="placeholder"><svg class="icon"><use href="#i-plato"/></svg>Foto próximamente</div>
             </div>`).join("")}
         </div>
@@ -211,7 +213,7 @@
       /* Una sola foto (la primera); al tocarla se abre la galería con todas */
       const foto = n
         ? `<button type="button" class="stay__photo" data-hotel="${i}" data-foto="0" aria-label="Ver las ${n} fotos de ${esc(h.nombre)}">
-             <img src="${RUTA_HOTELES}${esc(fotos[0])}" alt="${esc(h.nombre)}" loading="lazy" decoding="async">
+             <img src="${esc(rutaFoto(RUTA_HOTELES, fotos[0]))}" alt="${esc(h.nombre)}" loading="lazy" decoding="async">
              <span class="placeholder"><svg class="icon"><use href="#i-camara"/></svg>Fotos próximamente</span>
              ${n > 1 ? `<span class="stay__count"><svg class="icon" aria-hidden="true"><use href="#i-camara"/></svg>${n} fotos</span>` : ""}
            </button>`
@@ -333,9 +335,10 @@
         const i = $(`input[name="op${oi}"]:checked`, $("#detalleOpciones"));
         if (!i) return;
         const v = o.valores[i.value];
+        if (typeof v === "object" && v.ninguno) return; // "Sin huevos": no se anota
         if (typeof v === "object" && v.precio != null) precio = v.precio;
         if (typeof v === "object" && v.extra) extra += v.extra;
-        elegidas.push(`${o.nombre}: ${valorNombre(v)}`);
+        elegidas.push(`${o.nombre}: ${valorNombre(v)}${o.porConfirmar ? " (precio por confirmar)" : ""}`);
       }
     });
     return { unit: precio + extra, elegidas };
@@ -362,7 +365,7 @@
 
     $("#detalleOpciones").innerHTML = (p.opciones || []).map((o, oi) => `
       <fieldset class="options">
-        <legend>${esc(o.nombre)}${o.multiple ? " <small>(opcional)</small>" : ""}</legend>
+        <legend>${esc(o.nombre)}${o.multiple ? " <small>(opcional)</small>" : ""}${o.porConfirmar ? " <small>(precio por confirmar)</small>" : ""}</legend>
         <div class="options__list">
           ${o.valores.map((v, vi) => {
             const extraTxt = typeof v === "object" ? (v.extra ? ` +${pesos(v.extra)}` : (v.precio != null ? ` · ${pesos(v.precio)}` : "")) : "";
@@ -388,7 +391,7 @@
     $("#galeriaTitulo").textContent = titulo;
     $("#galeriaCarrusel").innerHTML = carrusel(fotos, titulo, ruta);
     $("#galeriaMini").innerHTML = fotos.length > 1 ? fotos.map((f, i) =>
-      `<button type="button" data-mini="${i}" aria-label="Ver foto ${i + 1}"><img src="${ruta}${esc(f)}" alt="" loading="lazy" decoding="async"></button>`).join("") : "";
+      `<button type="button" data-mini="${i}" aria-label="Ver foto ${i + 1}"><img src="${esc(rutaFoto(ruta, f))}" alt="" loading="lazy" decoding="async"></button>`).join("") : "";
     abrir(dlg);
     const minis = $$("#galeriaMini button");
     galeria = initCarrusel($("#galeriaCarrusel .carousel"), inicio, i => {

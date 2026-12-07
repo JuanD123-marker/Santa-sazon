@@ -14,14 +14,14 @@
 
 ## Información que falta
 
-- [ ] Precio de la **adición de huevos** en los desayunos (el calentado ya está en $4.000).
+- [ ] **Precio de la adición de huevos en los desayunos paisas.** Ya está en la página: el cliente elige sin huevos, solos, con aliños, jamón, maicitos, salchicha o tocineta, y el pedido dice "precio por confirmar". Falta el precio (y si cambia según el tipo) para ponerlo en `js/menu.js` (`HUEVOS_DESAYUNO`).
 - [ ] **Horarios** de cada sede. Hoy los dos usan el mismo.
 - [ ] **Fotos:** faltan 18 platos. Los nombres exactos están en `LEEME.txt` (marcados con "FALTA").
 - [ ] **Foto de portada** (opcional) para el fondo del inicio.
 
 ## Hoteles aliados
 
-La sección "Dónde hospedarte" ya está lista, con 3 hoteles de EJEMPLO en `js/menu.js` (lista `HOTELES`) que hay que reemplazar antes de publicar. Por cada hotel se necesita:
+La sección "Dónde hospedarte" ya está lista, con 3 hoteles de EJEMPLO (el primero con 5 fotos de ejemplo de Unsplash para mostrar la galería) en `js/menu.js` (lista `HOTELES`) que hay que reemplazar antes de publicar. Por cada hotel se necesita:
 
 - [ ] Nombre y municipio
 - [ ] Varias fotos (habitaciones, fachada, zonas comunes), en `img/hoteles/`
