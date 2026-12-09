@@ -2,19 +2,20 @@
 
 ## Confirmar del menú nuevo (PDF)
 
-- [ ] **Trucha al ajillo:** en el PDF tiene la misma descripción que la trucha marinera y vale $48.000 (antes $30.000). En la página quedó en $48.000 con la descripción de ajo. ¿El precio es correcto?
+- [x] **Trucha al ajillo:** $30.000, o $32.000 con papa a la francesa.
+- [x] **Trucha con camarones en salsa marinera:** $43.000, o $45.000 con papas.
 - [ ] **Carbonara con salmón:** el PDF dice "con pechuga". En la página se corrigió a "con salmón".
 - [ ] **Jugos:** el PDF ya no separa agua y leche, así que quedó un solo precio ($8.000 y $10.000). ¿Ya no hay jugos en leche?
 - [ ] **Gaseosas:** no aparecen en el PDF. ¿Cuáles venden y a qué precio?
 - [ ] **Cerveza:** ¿vale $12.000?
-- [ ] **Mondongo y sancocho:** no tienen precio, así que muestran "Consultar precio".
+- [x] **Mondongo** $25.000 y **sancocho de morrillo y espinazo** $26.000.
 - [ ] **Huevos solos:** no están en el PDF y se quitaron de la página.
 - [ ] **Mini arepitas rellenas:** ¿de qué son rellenas?
 - [ ] **Lengua en salsa criolla:** en el PDF está en "Típicos". En la página quedó en Carnes, a $34.000.
 
 ## Información que falta
 
-- [ ] **Precio de la adición de huevos en los desayunos paisas.** Ya está en la página: el cliente elige sin huevos, solos, con aliños, jamón, maicitos, salchicha o tocineta, y el pedido dice "precio por confirmar". Falta el precio (y si cambia según el tipo) para ponerlo en `js/menu.js` (`HUEVOS_DESAYUNO`).
+- [x] **Adición de huevos en los desayunos paisas:** solos $2.000, jamón $2.000, aliños $3.000, maicitos $4.000, salchicha $4.000, tocineta $4.000 y en cacerola $4.000.
 - [ ] **Horarios** de cada sede. Hoy los dos usan el mismo.
 - [ ] **Fotos:** faltan 18 platos. Los nombres exactos están en `LEEME.txt` (marcados con "FALTA").
 - [ ] **Foto de portada** (opcional) para el fondo del inicio.

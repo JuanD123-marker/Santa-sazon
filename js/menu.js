@@ -125,17 +125,16 @@ const ADICIONES_DESAYUNO = [{ nombre: "Adiciones", multiple: true, valores: [
   { nombre: "Calentado", extra: 4000 }
 ] }];
 
-/* Adición de huevos para los desayunos paisas.
-   Cuando tengan el precio: pon extra en cada opción (ej. { nombre: "Solos", extra: 3000 })
-   y borra la línea porConfirmar. */
-const HUEVOS_DESAYUNO = { nombre: "Adición de huevos", porConfirmar: true, valores: [
+/* Adición de huevos para los desayunos paisas ("extra" se suma al precio del desayuno) */
+const HUEVOS_DESAYUNO = { nombre: "Adición de huevos", valores: [
   { nombre: "Sin huevos", ninguno: true },
-  { nombre: "Solos" },
-  { nombre: "Con aliños" },
-  { nombre: "Con jamón" },
-  { nombre: "Con maicitos" },
-  { nombre: "Con salchicha" },
-  { nombre: "Con tocineta" }
+  { nombre: "Solos", extra: 2000 },
+  { nombre: "Con jamón", extra: 2000 },
+  { nombre: "Con aliños", extra: 3000 },
+  { nombre: "Con maicitos", extra: 4000 },
+  { nombre: "Con salchicha", extra: 4000 },
+  { nombre: "Con tocineta", extra: 4000 },
+  { nombre: "En cacerola", extra: 4000 }
 ] };
 const DESAYUNO_PAISA = [HUEVOS_DESAYUNO, ...ADICIONES_DESAYUNO];
 const PAPA = [{ nombre: "Papa", valores: ["Al vapor", "A la francesa"] }];
@@ -160,9 +159,9 @@ const MENU = [
     antetitulo: "Solo sábados y domingos", titulo: "Sopas de fin de semana",
     grupos: [{
       platos: [
-        { nombre: "Mondongo", precio: null, precioTexto: "Consultar precio", foto: "mondongo.jpg",
+        { nombre: "Mondongo", precio: 25000, foto: "mondongo.jpg",
           descripcion: "El mondongo paisa de toda la vida, espeso y bien sazonado, como el de los domingos en casa." },
-        { nombre: "Sancocho de Morrillo y Espinazo", precio: null, precioTexto: "Consultar precio", foto: "sancocho.jpg",
+        { nombre: "Sancocho de Morrillo y Espinazo", precio: 26000, foto: "sancocho.jpg",
           descripcion: "Sancocho de morrillo y espinazo cocinado sin afán, con todo el sabor del fogón." }
       ]
     }]
@@ -275,9 +274,17 @@ const MENU = [
       platos: [
         { nombre: "Salmón a la Plancha", precio: 50000, foto: "salmon.jpg",
           descripcion: "Salmón a la plancha bañado en reducción de balsámico y miel, acompañado de puré de papa." },
-        { nombre: "Trucha en Salsa Marinera y Camarones", precio: 48000, foto: "trucha-camarones.jpg",
+        { nombre: "Trucha en Salsa Marinera y Camarones", precio: 43000, foto: "trucha-camarones.jpg",
+          opciones: [{ nombre: "Acompañamiento", valores: [
+            { nombre: "Sin papas", precio: 43000 },
+            { nombre: "Con papa a la francesa", precio: 45000 }
+          ] }],
           descripcion: "380 g de trucha bañada en 200 g de camarón en salsa marinera. Un plato abundante que conquista al primer bocado." },
-        { nombre: "Trucha al Ajillo", precio: 48000, foto: "trucha-ajillo.jpg",
+        { nombre: "Trucha al Ajillo", precio: 30000, foto: "trucha-ajillo.jpg",
+          opciones: [{ nombre: "Acompañamiento", valores: [
+            { nombre: "Sin papas", precio: 30000 },
+            { nombre: "Con papa a la francesa", precio: 32000 }
+          ] }],
           descripcion: "380 g de trucha fresca con salsa de ajo dorado. Sencilla, aromática y deliciosa." },
         { nombre: "Consomé de Bagre Santa Sazón", precio: 15000, foto: "consome-bagre.jpg",
           descripcion: "Consomé de bagre con leche de coco, receta de la casa. Calientico, cremoso y reconfortante." }
