@@ -371,3 +371,16 @@ button.fila:hover { background: var(--crema-50); }
 .fila__foto--aviso.aviso-rojo { background: #F7CFC8; }
 .fila__foto--aviso.aviso-crema { background: #FFFBF5; }
 .portada--chica .portada { aspect-ratio: auto; height: 140px; }
+
+/* ---------- Promociones ---------- */
+.bloque--promo { border: 2px solid #F3B9AE; background: linear-gradient(180deg, #FFF4F1, #fff 120px); }
+.bloque--promo .segmento { margin-bottom: 12px; }
+.porcentaje { display: flex; align-items: center; gap: 8px; }
+.porcentaje input { width: 90px; font-size: 1.2rem; font-weight: 800; text-align: center; }
+.porcentaje b { font-size: 1.2rem; color: #B3261E; }
+.promo-resultado { margin: 10px 0 0; padding: 10px 12px; border-radius: 12px; background: #FDEBE7; color: #7A1A12; font-size: .92rem; }
+.promo-resultado b { font-size: 1.1rem; color: #B3261E; }
+.promo-resultado:empty { display: none; }
+.promo-estado { margin: 14px 0 4px; font-weight: 800; color: var(--vino-700); }
+.promo-estado::before { content: "● "; color: #2E8B57; }
+.fila__foto--aviso.aviso-rojo { font-size: .78rem; font-weight: 800; color: #fff; background: #C8392A; }

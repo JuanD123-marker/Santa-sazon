@@ -457,9 +457,23 @@
         }).join("")}</ul>` : ""}
         <div class="pie"><button type="button" class="boton boton--agregar" data-act="nuevoAnuncio">+ Nuevo aviso</button></div>
       </section>`;
+    const enPromo = [];
+    data.menu.forEach((s, si) => s.grupos.forEach((g, gi) => g.platos.forEach((p, pi) => { if (p.promo) enPromo.push([p, `menu.${si}.grupos.${gi}.platos.${pi}`]); })));
+    const promos = busqueda ? "" : `
+      <section class="tarjeta">
+        <div class="tarjeta__cabeza"><h2>Promociones<small>Descuentos y 2x1 por días y horas. Salen en “Promociones de hoy”.</small></h2></div>
+        ${enPromo.length ? `<ul class="lista">${enPromo.map(([p, path]) => {
+          const [t, c] = estadoPromoPanel(p.promo);
+          return `<li><button type="button" class="fila ${c === "oculto" ? "apagada" : ""}" data-abrir="plato" data-path="${path}" data-ir-promo>
+            <span class="fila__foto fila__foto--aviso aviso-rojo" aria-hidden="true">${esc(SS.selloPromo(p.promo))}</span>
+            <span class="fila__texto"><b>${esc(p.nombre)}</b><small>${esc(resumenPromo(p))}</small></span>
+            <span class="estado estado--${c}">${esc(t)}</span><svg class="i"><use href="#i-flecha"/></svg></button></li>`;
+        }).join("")}</ul>` : `<p class="ayuda" style="padding:0 16px">Ningún plato está en promoción. Abre un plato y toca “Poner en promoción”.</p>`}
+      </section>`;
     return `
       <div class="titulo"><h1>Platos</h1><p>Toca un plato para cambiar su precio, foto o descripción. ${total} platos en el menú.</p></div>
       ${avisos}
+      ${promos}
       <div class="acciones-top"><button type="button" class="boton boton--suave" data-abrir="precios">Cambiar precios de varios platos</button></div>
       <label class="buscar"><svg class="i"><use href="#i-buscar"/></svg><input type="search" data-buscar placeholder="Buscar un plato…" value="${esc(busqueda)}"></label>
       ${busqueda ? "" : `<div class="chips">${data.menu.map((s, si) => `<button type="button" data-ir-cat="${si}">${esc(s.menu || s.titulo)}</button>`).join("")}</div>`}
@@ -713,6 +727,7 @@
         ${campo("¿Qué trae el plato?", path + ".descripcion", "area", { filas: 4, ph: "Ej. Arroz, fríjoles, chicharrón, huevo…" })}
         ${elegirEtiqueta(path + ".etiqueta")}
       </div>
+      ${bloquePromo(path)}
       <div class="bloque">
         ${interruptoresHay(path)}
         ${interruptor("Mostrar en la página", "Apágalo para esconderlo sin borrarlo.", path + ".visible", true)}
@@ -1014,6 +1029,73 @@
     };
   }
 
+  /* ---------- Promociones ---------- */
+  function estadoPromoPanel(pr) {
+    const e = SS.estadoPromo(pr, pr?.sede || null);
+    if (!e) return pr?.visible === false ? ["Pausada", "oculto"] : ["Falta el valor", "oculto"];
+    return { activa: ["Activa ahora", "activo"], "mas-tarde": [e.texto, "activo"], "termino-hoy": ["Terminó por hoy", "activo"],
+      "otro-dia": [e.texto, "activo"], programada: [e.texto, "oculto"], vencida: [e.texto, "oculto"] }[e.estado] || ["", "oculto"];
+  }
+  function resumenPromo(p) {
+    const pr = p.promo;
+    const precio = pr.tipo === "2x1" ? "Pide 2 y paga 1" : p.precio != null ? `${pesos(p.precio)} → ${pesos(SS.precioPromo(p.precio, pr))}` : SS.selloPromo(pr);
+    const cuando = SS.textoPromo(pr);
+    const sede = pr.sede ? sedes().find(x => x.id === pr.sede)?.nombre : "";
+    return [precio, cuando || "Todos los días", sede && "Solo " + sede].filter(Boolean).join(" · ");
+  }
+  function bloquePromo(path) {
+    const p = obtener(path), pr = p.promo;
+    if (!pr) return `<div class="bloque" id="bloquePromo">
+        <h3>Promoción <small>Descuento o 2x1, por días y horas</small></h3>
+        <button type="button" class="boton boton--agregar" data-act="promoNueva" data-path="${esc(path)}">🔥 Poner en promoción</button></div>`;
+    const pp = path + ".promo";
+    const tipos = [["porcentaje", "% menos"], ["pesos", "$ menos"], ["2x1", "2x1"]];
+    return `<div class="bloque bloque--promo" id="bloquePromo">
+      <h3>🔥 Promoción</h3>
+      <div class="segmento">${tipos.map(([k, t]) => `<button type="button" class="${pr.tipo === k ? "activo" : ""}" data-act="promoTipo" data-path="${esc(pp)}" data-valor="${k}">${t}</button>`).join("")}</div>
+      ${pr.tipo === "porcentaje" ? `<label class="campo"><span class="campo__label">¿Cuánto descuento?</span><span class="porcentaje"><input data-bind="${esc(pp)}.valor" data-tipo="dinero" inputmode="numeric" maxlength="2" value="${esc(pr.valor ?? "")}" placeholder="20"><b>%</b></span></label>
+        <div class="etiq etiq--chicas">${[10, 15, 20, 25, 30, 50].map(n => `<button type="button" class="chip ${pr.valor === n ? "chip--on" : ""}" data-act="promoValor" data-path="${esc(pp)}" data-valor="${n}">${n}%</button>`).join("")}</div>`
+      : pr.tipo === "pesos" ? campo("¿Cuántos pesos menos?", pp + ".valor", "dinero", { ph: "Ej. 3.000" })
+      : `<p class="ayuda">El cliente pide 2 y paga 1. En el pedido se cobra solo: 2 → paga 1, 3 → paga 2, 4 → paga 2.</p>`}
+      <p class="promo-resultado" id="promoResultado">${resultadoPromo(p)}</p>
+      <h3 style="margin-top:16px">¿Cuándo? <small>Vacío = siempre</small></h3>
+      <div class="fila2">
+        <label class="campo"><span class="campo__label">Desde</span><input type="date" data-bind="${esc(pp)}.desde" data-tipo="texto" value="${esc(pr.desde || "")}"></label>
+        <label class="campo"><span class="campo__label">Hasta</span><input type="date" data-bind="${esc(pp)}.hasta" data-tipo="texto" value="${esc(pr.hasta || "")}"></label>
+      </div>
+      <div class="acciones-fila">
+        <button type="button" class="boton boton--suave boton--chico" data-act="promoFechas" data-path="${esc(pp)}" data-rango="hoy">Solo hoy</button>
+        <button type="button" class="boton boton--suave boton--chico" data-act="promoFechas" data-path="${esc(pp)}" data-rango="semana">Esta semana</button>
+        <button type="button" class="boton boton--suave boton--chico" data-act="promoFechas" data-path="${esc(pp)}" data-rango="mes">Este mes</button>
+        <button type="button" class="boton boton--suave boton--chico" data-act="promoFechas" data-path="${esc(pp)}" data-rango="siempre">Siempre</button>
+      </div>
+      <span class="campo__label" style="margin-top:12px">Días</span>
+      <div class="marcas">${ORDEN_DIAS.map(d => `<label class="marca marca--dia"><input type="checkbox" data-promo-dia="${esc(pp)}" value="${d}" ${!pr.dias?.length || pr.dias.includes(d) ? "checked" : ""}><span>${SS.DIAS_CORTOS[d]}</span></label>`).join("")}</div>
+      <span class="ayuda">Ej. “Martes de trucha”: deja marcado solo Mar.</span>
+      <span class="campo__label" style="margin-top:12px">Horas (opcional)</span>
+      <div class="fila2">
+        <label class="campo"><span class="campo__label">De</span><input type="time" data-bind="${esc(pp)}.hDesde" data-tipo="texto" value="${esc(pr.hDesde || "")}"></label>
+        <label class="campo"><span class="campo__label">A</span><input type="time" data-bind="${esc(pp)}.hHasta" data-tipo="texto" value="${esc(pr.hHasta || "")}"></label>
+      </div>
+      <span class="ayuda">Ej. “Hora feliz” de 3:00 p.m. a 5:00 p.m. Vacío = todo el día.</span>
+      ${sedes().length > 1 ? `<label class="campo" style="margin-top:12px"><span class="campo__label">¿En qué sede?</span>
+        <select data-bind="${esc(pp)}.sede" data-tipo="texto"><option value="">Todas las sedes</option>${sedes().map(x => `<option value="${esc(x.id)}" ${pr.sede === x.id ? "selected" : ""}>Solo ${esc(x.nombre)}</option>`).join("")}</select></label>` : ""}
+      <p class="promo-estado" id="promoEstado">${esc(estadoPromoPanel(pr)[0])}</p>
+      ${interruptor("Promoción encendida", "Apágala para pausarla sin borrarla.", pp + ".visible", true)}
+      <div class="acciones-fila">
+        <button type="button" class="boton boton--suave boton--chico" data-act="promoAviso" data-path="${esc(path)}">📣 Anunciarla arriba del menú</button>
+        <button type="button" class="boton boton--peligro boton--chico" data-act="promoQuitar" data-path="${esc(path)}">Quitar promoción</button>
+      </div>
+    </div>`;
+  }
+  function resultadoPromo(p) {
+    const pr = p.promo; if (!pr) return "";
+    if (pr.tipo === "2x1") return p.precio != null ? `2 platos por <b>${pesos(p.precio)}</b> (antes ${pesos(p.precio * 2)})` : "";
+    if (!(pr.valor > 0)) return "Escribe el descuento.";
+    if (p.precio == null) return `Descuento de ${esc(SS.selloPromo(pr))} sobre el precio que escoja el cliente.`;
+    return `Antes <s>${pesos(p.precio)}</s> → ahora <b>${pesos(SS.precioPromo(p.precio, pr))}</b>${(p.opciones || []).length ? " (también según lo que escoja)" : ""}`;
+  }
+
   function previaAviso(a) {
     let p = null;
     if (a.plato) data.menu.forEach(s => s.grupos.forEach(g => g.platos.forEach(x => { if (!p && x.nombre === a.plato) p = x; })));
@@ -1313,6 +1395,35 @@
       }
       case "avisoTitulo": poner(hoja.path + ".titulo", b.dataset.valor); break;
       case "avisoSinFoto": poner(hoja.path + ".foto", undefined); break;
+      case "promoNueva": obtener(path).promo = { tipo: "porcentaje", valor: 20, desde: SS.hoy() }; break;
+      case "promoTipo": {
+        const pr = obtener(path);
+        if (pr.tipo !== b.dataset.valor) { pr.tipo = b.dataset.valor; if (pr.tipo === "2x1") delete pr.valor; else pr.valor = pr.tipo === "porcentaje" ? 20 : 2000; }
+        break;
+      }
+      case "promoValor": obtener(path).valor = Number(b.dataset.valor); break;
+      case "promoFechas": {
+        const pr = obtener(path), hoy = SS.hoy(), dia = SS.ahora().dia;
+        const mas = n => new Date(Date.parse(hoy + "T12:00:00Z") + n * 864e5).toISOString().slice(0, 10);
+        if (b.dataset.rango === "hoy") { pr.desde = hoy; pr.hasta = hoy; }
+        else if (b.dataset.rango === "semana") { pr.desde = hoy; pr.hasta = mas(dia === 0 ? 0 : 7 - dia); }
+        else if (b.dataset.rango === "mes") { const [y, m] = hoy.split("-").map(Number); pr.desde = hoy; pr.hasta = new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10); }
+        else { delete pr.desde; delete pr.hasta; }
+        break;
+      }
+      case "promoQuitar": {
+        if (!confirm("¿Quitar la promoción de este plato?")) return;
+        delete obtener(path).promo; break;
+      }
+      case "promoAviso": {
+        const p = obtener(path), pr = p.promo;
+        const texto = pr.tipo === "2x1" ? `2x1 en ${p.nombre}` : `${p.nombre} con ${SS.selloPromo(pr)}`;
+        const quien = SS.textoPromo({ ...pr, hasta: undefined });
+        (data.anuncios ||= []).push({ titulo: "Promoción", texto: quien ? `${texto} · ${quien}` : texto, plato: p.nombre, estilo: "rojo", emoji: "🔥",
+          desde: pr.desde || SS.hoy(), hasta: pr.hasta, sede: pr.sede });
+        marcarCambio(); abrirHoja("anuncio", `anuncios.${data.anuncios.length - 1}`, true);
+        return;
+      }
       case "avisoEstilo": poner(hoja.path + ".estilo", b.dataset.valor === "vino" ? undefined : b.dataset.valor); break;
       case "avisoEmoji": poner(hoja.path + ".emoji", b.dataset.valor || undefined); break;
       case "avisoFechas": {
@@ -1518,6 +1629,11 @@
         marcarCambio();
         if (hoja?.tipo === "lista") { const vp = $("#vistaPrevia"); if (vp) vp.innerHTML = vistaPrevia(obtener(`opcionesComunes.${hoja.path}`)); }
         if (hoja?.tipo === "anuncio") { const vp = $("#avisoPrevia"); if (vp) vp.innerHTML = previaAviso(obtener(hoja.path)); }
+        if (hoja?.tipo === "plato" && $("#promoResultado")) {
+          const p = obtener(hoja.path);
+          $("#promoResultado").innerHTML = resultadoPromo(p);
+          if (p.promo) $("#promoEstado").textContent = estadoPromoPanel(p.promo)[0];
+        }
         if (el.dataset.bind.endsWith(".nombre") && hoja && hoja.tipo !== "lista" && el.closest("#hojaCuerpo")) {
           const n = el.value.trim(); if (n && !el.closest(".opcion")) $("#hojaTitulo").textContent = n;
         }
@@ -1546,6 +1662,14 @@
         if (el.matches("[data-cat-horario]")) {
           poner(el.dataset.catHorario + ".horario", el.checked ? { desde: "06:00", hasta: "11:00" } : undefined);
           marcarCambio(); renderHoja(); return;
+        }
+        if (el.matches("[data-promo-dia]")) {
+          const sel = $$(`[data-promo-dia]`, el.closest(".marcas")).filter(x => x.checked).map(x => Number(x.value));
+          const pr = obtener(el.dataset.promoDia);
+          if (!sel.length) { aviso("Deja al menos un día marcado.", "error"); renderHoja(); return; }
+          if (sel.length === 7) delete pr.dias; else pr.dias = sel.sort((a, b2) => ORDEN_DIAS.indexOf(a) - ORDEN_DIAS.indexOf(b2));
+          const e = $("#promoEstado"); if (e) e.textContent = estadoPromoPanel(pr)[0];
+          marcarCambio(); return;
         }
         if (el.matches("[data-cat-dia]")) {
           const sel = $$(`[data-cat-dia]`, el.closest(".marcas")).filter(x => x.checked).map(x => Number(x.value));
@@ -1602,7 +1726,9 @@
     document.addEventListener("click", e => {
       const t = e.target;
       const v = t.closest("[data-vista]"); if (v) { irA(v.dataset.vista); return; }
-      const ab = t.closest("[data-abrir]"); if (ab) { if (hoja && ab.dataset.sub != null) hoja.y = $("#hojaCuerpo").scrollTop; abrirHoja(ab.dataset.abrir, ab.dataset.path, ab.dataset.sub != null); return; }
+      const ab = t.closest("[data-abrir]"); if (ab) { if (hoja && ab.dataset.sub != null) hoja.y = $("#hojaCuerpo").scrollTop; abrirHoja(ab.dataset.abrir, ab.dataset.path, ab.dataset.sub != null);
+        if (ab.dataset.irPromo != null) { const bp = $("#bloquePromo"), c = $("#hojaCuerpo"); if (bp) c.scrollTop = bp.offsetTop - 12; }
+        return; }
       const cat = t.closest("[data-ir-cat]"); if (cat) {
         const el = document.getElementById("cat-" + cat.dataset.irCat);
         if (el) window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - (innerWidth >= 900 ? 120 : 70), behavior: "smooth" });
@@ -1678,6 +1804,16 @@
       if (!wa.test(s.whatsapp || "")) err.push(`Sede ${s.nombre || ""}: el WhatsApp debe ser 57 seguido del número, sin espacios (ej. 573001234567).`);
       if (!url(s.mapa)) err.push(`Sede ${s.nombre || ""}: el enlace de Google Maps debe empezar por https://`);
     });
+    d.menu.forEach(sec => sec.grupos.forEach(g => g.platos.forEach(p => {
+      const pr = p.promo; if (!pr) return;
+      const n = `Promoción de ${p.nombre || "un plato"}`;
+      if (pr.tipo === "porcentaje" && !(pr.valor > 0 && pr.valor < 100)) err.push(`${n}: el descuento debe ser entre 1% y 99%.`);
+      if (pr.tipo === "pesos" && !(pr.valor > 0)) err.push(`${n}: falta cuántos pesos de descuento.`);
+      if (pr.tipo === "pesos" && p.precio != null && pr.valor >= p.precio) err.push(`${n}: el descuento es mayor que el precio.`);
+      if (!!pr.hDesde !== !!pr.hHasta) err.push(`${n}: pon las dos horas (de y a) o ninguna.`);
+      else if (pr.hDesde && pr.hDesde >= pr.hHasta) err.push(`${n}: la hora de inicio debe ser antes de la hora final.`);
+      if (pr.desde && pr.hasta && pr.desde > pr.hasta) err.push(`${n}: la fecha “Hasta” es antes de “Desde”.`);
+    })));
     const est = d.negocio.estadisticas || {};
     if (est.umami && !/^[0-9a-f-]{36}$/i.test(est.umami)) err.push("Estadísticas: el código de Umami no está bien copiado (son 36 letras y números con guiones).");
     if (est.enlace && !/^https:\/\//i.test(est.enlace)) err.push("Estadísticas: el enlace debe empezar por https://");
@@ -1751,6 +1887,8 @@
     if (J(a.negocio) !== J(d.negocio)) cosas.push("datos del restaurante");
     if (J(a.hoteles) !== J(d.hoteles)) cosas.push("hoteles");
     if (J(a.catalogos || {}) !== J(d.catalogos || {})) cosas.push("etiquetas e íconos");
+    const promos = x => J((x.menu || []).flatMap(s => (s.grupos || []).flatMap(g => (g.platos || []).map(p => p.promo || null))));
+    if (promos(a) !== promos(d)) cosas.unshift("promociones");
     if (agot) cosas.unshift("agotados");
     if (J(a.anuncios || []) !== J(d.anuncios || [])) cosas.unshift("avisos");
     const u = [...new Set(cosas)];

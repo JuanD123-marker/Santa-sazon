@@ -122,7 +122,9 @@
     if (p.destacado) clases.push("dish--featured");
     if (p.agotado) clases.push("dish--soldout");
     if (p.fuera) clases.push("dish--later");
-    const precio = p.agotado ? `<span class="price price--soon">Agotado por hoy</span>` : p.precio != null ? `<span class="price">${p.desde ? "<small>desde</small> " : ""}${pesos(p.precio)}</span>` : `<span class="price price--soon">${esc(p.precioTexto || "Próximamente")}</span>`;
+    const pr = p.agotado || p.fuera ? null : p.promoActiva;
+    const precio = p.agotado ? `<span class="price price--soon">Agotado por hoy</span>` : p.precio != null ? precioHTML(p, pr) : `<span class="price price--soon">${esc(p.precioTexto || "Próximamente")}</span>`;
+    if (pr) clases.push("dish--promo");
     const accion = p.precio == null || p.agotado ? "" : p.fuera ? `<span class="dish__later">${esc(p.fuera)}</span>` : `<span class="dish__add">+ Agregar</span>`;
     return `
       <article class="${clases.join(" ")}" data-idx="${idx}" tabindex="0" role="button" aria-label="Ver ${esc(p.nombre)}">
@@ -130,21 +132,34 @@
           <img src="${esc(fotoMini(p.foto))}" data-full="${esc(rutaFoto(RUTA_FOTOS, p.foto || ""))}" alt="${esc(p.nombre)}" loading="lazy" decoding="async" width="800" height="600">
           <div class="placeholder"><svg class="icon"><use href="#i-plato"/></svg>Foto próximamente</div>
           ${p.etiqueta ? `<span class="tag">${esc(p.etiqueta)}</span>` : ""}
+          ${pr ? `<span class="sello" title="Promoción">${esc(SS.selloPromo(pr))}</span>` : ""}
           ${fotosDe(p).length > 1 ? `<span class="photo-count" title="${fotosDe(p).length} fotos"><svg class="icon" aria-hidden="true"><use href="#i-camara"/></svg>${fotosDe(p).length}</span>` : ""}
         </div>
         <div class="dish__body">
           <h3 class="dish__name">${esc(p.nombre)}</h3>
           ${p.iconos?.length ? `<p class="dish__icons">${iconos(p)}</p>` : ""}
+          ${pr ? `<p class="dish__promo">🔥 ${pr.tipo === "2x1" ? "Pide 2 y paga 1" : "Promoción"}${SS.textoPromo(pr) ? " · " + esc(SS.textoPromo(pr)) : ""}</p>`
+            : p.promoLuego && !p.agotado ? `<p class="dish__promo dish__promo--luego">⏰ Promo ${esc(p.promoLuego)}</p>` : ""}
           <p class="dish__desc">${esc(p.descripcion)}</p>
           <div class="dish__footer">${precio}${accion}</div>
         </div>
       </article>`;
   }
 
+  /* Precio para mostrar: con promoción sale el anterior tachado */
+  function precioHTML(p, pr) {
+    const desde = p.desde ? "<small>desde</small> " : "";
+    if (!pr || pr.tipo === "2x1") return `<span class="price">${desde}${pesos(p.precio)}</span>`;
+    return `<span class="price price--promo">${desde}<s>${pesos(p.precio)}</s> ${pesos(SS.precioPromo(p.precio, pr))}</span>`;
+  }
+
   /* Precio mínimo si las opciones definen el precio (para mostrar "desde") */
   function prepararPlato(p, sec) {
     const hz = SS.categoriaDisponible(sec);
     p = { ...p, agotado: estaAgotado(p), fuera: hz.ok ? "" : hz.texto };
+    const ep = SS.estadoPromo(p.promo, SEDE);
+    p.promoActiva = ep?.estado === "activa" ? p.promo : null;
+    p.promoLuego = ep?.estado === "mas-tarde" ? `${SS.selloPromo(p.promo)} · ${ep.texto}` : "";
     const opcPrecio = (p.opciones || []).find(o => !o.multiple && o.valores.some(v => typeof v === "object" && v.precio != null));
     if (opcPrecio) {
       const precios = opcPrecio.valores.map(v => v.precio).filter(n => n != null);
@@ -188,7 +203,19 @@
           </div>
         </section>`;
     }).join("");
-    $("#secciones").innerHTML = html;
+    const enPromo = platos.map((p, i) => [p, i]).filter(([p]) => p.promoActiva && !p.agotado && !p.fuera && p.precio != null);
+    const promos = !enPromo.length ? "" : `
+        <section class="section menu-section section--promos" id="promociones">
+          <div class="container">
+            <header class="section-head">
+              <p class="section-head__kicker">Aprovecha</p>
+              <h2 class="section-head__title">Promociones de hoy</h2>
+              <div class="divider" aria-hidden="true"><span>✦</span></div>
+            </header>
+            <div class="grid ${enPromo.length >= 3 ? "grid--3" : ""}">${enPromo.map(([p, i]) => tarjeta({ ...p, destacado: false }, i)).join("")}</div>
+          </div>
+        </section>`;
+    $("#secciones").innerHTML = promos + html;
 
     /* Foto que no existe → muestra el marcador "Foto próximamente" */
     $$("#secciones .dish__media img").forEach(img => {
@@ -315,10 +342,10 @@
 
   /* ---------- Navegación por categorías ---------- */
   function renderNav() {
-    const enlaces = [...MENU.map(s => [s.id, s.menu]), ["bebidas", "Bebidas"], ["domicilios", "Domicilios"], ["eventos", "Eventos"], ["hoteles", "Hoteles"], ["contacto", "Sedes"]]
-      .filter(([id]) => !document.getElementById(id)?.hidden);
+    const enlaces = [["promociones", "🔥 Promos"], ...MENU.map(s => [s.id, s.menu]), ["bebidas", "Bebidas"], ["domicilios", "Domicilios"], ["eventos", "Eventos"], ["hoteles", "Hoteles"], ["contacto", "Sedes"]]
+      .filter(([id]) => id === "promociones" || !document.getElementById(id)?.hidden);
     const track = $("#catnav");
-    track.innerHTML = enlaces.map(([id, t]) => `<a href="#${id}" data-id="${id}">${esc(t)}</a>`).join("");
+    track.innerHTML = enlaces.map(([id, t]) => `<a href="#${id}" data-id="${id}" ${id === "promociones" && !document.getElementById(id) ? "hidden" : ""}>${esc(t)}</a>`).join("");
 
     /* Marca la categoría visible. Solo desplaza la barra horizontalmente
        (nunca la página), para que el scroll no se trabe en el celular. */
@@ -342,6 +369,7 @@
   let obsNav = null, idsNav = [];
   /* Al volver a dibujar el menú (cambio de sede) hay que vigilar las secciones nuevas */
   function observarNav() {
+    const ap = $('#catnav a[data-id="promociones"]'); if (ap) ap.hidden = !document.getElementById("promociones");
     if (!obsNav) return;
     obsNav.disconnect();
     idsNav.forEach(id => { const el = document.getElementById(id); if (el) obsNav.observe(el); });
@@ -434,17 +462,19 @@
         elegidas.push(`${o.nombre}: ${valorNombre(v)}${o.porConfirmar ? " (precio por confirmar)" : ""}`);
       }
     }
-    return { unit: precio + extra, elegidas };
+    const pr = p.promoActiva;
+    return { unit: SS.precioPromo(precio, pr) + extra, antes: precio + extra, elegidas, dosx1: pr?.tipo === "2x1" || undefined };
   }
 
   const precioElegido = p => calcular(p, leerSeleccion(p));
 
   function actualizarBotonDetalle() {
     const p = platos[detalle.idx];
-    const { unit } = precioElegido(p);
+    const { unit, antes, dosx1 } = precioElegido(p);
     $("#detalleCant").textContent = detalle.cant;
-    $("#detallePrecio").textContent = pesos(unit);
-    $("#detalleAgregar span").textContent = `Agregar · ${pesos(unit * detalle.cant)}`;
+    $("#detallePrecio").innerHTML = unit < antes ? `<s>${pesos(antes)}</s> ${pesos(unit)}` : pesos(unit);
+    $("#detallePrecio").classList.toggle("price--promo", unit < antes);
+    $("#detalleAgregar span").textContent = `Agregar · ${pesos(unit * SS.pagaPor(detalle.cant, dosx1))}`;
   }
 
   function abrirDetalle(idx) {
@@ -462,7 +492,8 @@
     media.innerHTML = fotos.length ? carrusel(fotos, p.nombre, RUTA_FOTOS) : "";
     $("#detalleTitulo").textContent = p.nombre;
     $("#detalleDesc").textContent = p.descripcion;
-    $("#detalleIconos").innerHTML = iconos(p);
+    const prd = !p.agotado && !p.fuera && p.promoActiva;
+    $("#detalleIconos").innerHTML = iconos(p) + (prd ? `<span class="icono-plato icono-plato--promo">🔥 ${prd.tipo === "2x1" ? "2x1: pide 2 y paga 1" : "Promoción " + esc(SS.selloPromo(prd))}${SS.textoPromo(prd) ? " · " + esc(SS.textoPromo(prd)) : ""}</span>` : "");
 
     $("#detalleOpciones").innerHTML = (p.opciones || []).map((o, oi) => `
       <fieldset class="options">
@@ -520,9 +551,9 @@
     $("#detalleAgregar").addEventListener("click", () => {
       const p = platos[detalle.idx];
       const sel = leerSeleccion(p);
-      const { unit, elegidas } = calcular(p, sel);
-      agregarAlCarrito({ idx: detalle.idx, nombre: p.nombrePedido || p.nombre, sel, opciones: elegidas, unit, cant: detalle.cant });
-      medir("Agregó al pedido", { plato: p.nombrePedido || p.nombre, cantidad: detalle.cant, valor: unit * detalle.cant });
+      const { unit, elegidas, dosx1 } = calcular(p, sel);
+      agregarAlCarrito({ idx: detalle.idx, nombre: p.nombrePedido || p.nombre, sel, opciones: elegidas, unit, dosx1, cant: detalle.cant });
+      medir("Agregó al pedido", { plato: p.nombrePedido || p.nombre, cantidad: detalle.cant, valor: unit * SS.pagaPor(detalle.cant, dosx1), promo: p.promoActiva ? SS.selloPromo(p.promoActiva) : "No" });
       $("#detalle").close();
       aviso(`${detalle.cant} × ${p.nombre} agregado al pedido`);
     });
@@ -541,12 +572,13 @@
         const p = platos[it.idx];
         if (!p || (p.nombrePedido || p.nombre) !== it.nombre || !(it.cant > 0)) return [];
         const r = calcular(p, it.sel);
-        return r ? [{ ...it, unit: r.unit, opciones: r.elegidas, cant: Math.min(50, Math.floor(it.cant)) }] : [];
+        return r ? [{ ...it, unit: r.unit, dosx1: r.dosx1, opciones: r.elegidas, cant: Math.min(50, Math.floor(it.cant)) }] : [];
       });
     } catch { carrito = []; }
   }
   const guardarCarrito = () => { try { localStorage.setItem(CLAVE_CARRITO, JSON.stringify(carrito)); } catch { /* modo privado */ } };
-  const totalCarrito = () => carrito.reduce((s, it) => s + it.unit * it.cant, 0);
+  const totalLinea = it => it.unit * SS.pagaPor(it.cant, it.dosx1);
+  const totalCarrito = () => carrito.reduce((s, it) => s + totalLinea(it), 0);
   const unidades = () => carrito.reduce((s, it) => s + it.cant, 0);
 
   function agregarAlCarrito(item) {
@@ -556,6 +588,9 @@
     guardarCarrito();
     pintarCarrito();
   }
+
+  /* En el mensaje de WhatsApp se aclara la promoción, para que la sede la reconozca */
+  const promoTexto = it => { const pr = platos[it.idx]?.promoActiva; return !pr ? "" : pr.tipo === "2x1" ? " [Promo 2x1]" : ` [Promo ${SS.selloPromo(pr)}]`; };
 
   function pintarCarrito() {
     const n = unidades();
@@ -570,7 +605,7 @@
         <div class="cart-item__info">
           <strong>${esc(it.nombre)}</strong>
           ${it.opciones.length ? `<small>${esc(it.opciones.join(" · "))}</small>` : ""}
-          <span class="cart-item__price">${pesos(it.unit * it.cant)}</span>
+          <span class="cart-item__price">${pesos(totalLinea(it))}${it.dosx1 ? ` <em class="cart-item__promo">2x1${it.cant < 2 ? " · agrega otro gratis" : ""}</em>` : ""}</span>
         </div>
         <div class="qty qty--sm">
           <button type="button" data-menos="${i}" aria-label="Quitar uno">−</button>
@@ -634,7 +669,7 @@
       try { localStorage.setItem(CLAVE_DATOS, JSON.stringify({ nombre: f.nombre.value.trim(), direccion: f.direccion.value.trim(), sede: Number(f.sede.value) })); } catch { /* */ }
 
       const lineas = carrito.map(it =>
-        `• ${it.cant} × ${it.nombre}${it.opciones.length ? ` (${it.opciones.join(", ")})` : ""} — ${pesos(it.unit * it.cant)}`);
+        `• ${it.cant} × ${it.nombre}${it.opciones.length ? ` (${it.opciones.join(", ")})` : ""}${promoTexto(it)} — ${pesos(totalLinea(it))}`);
       const texto = [
         `Hola Santa Sazón ${sede.nombre} 😋, quiero hacer este pedido:`,
         "",
@@ -718,7 +753,7 @@
       const disponible = p && !p.agotado && !p.fuera && p.precio != null;
       return SS.avisoHTML(a, {
         esc, pesos, foto,
-        precio: a.precio ?? (disponible ? p.precio : null),
+        precio: a.precio ?? (disponible ? SS.precioPromo(p.precio, p.promoActiva) : null),
         sede: sede?.nombre,
         nota: p?.agotado ? "Agotado por hoy" : p?.fuera || "",
         accion: p ? `data-promo="${idx}" data-titulo="${esc(a.titulo || a.texto || "")}"` : ""

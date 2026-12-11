@@ -597,3 +597,24 @@ body.has-cart .footer { padding-bottom: 170px; }
 .cart-closed { margin-top: 10px; padding: 10px 12px; border-radius: var(--r-sm); background: #F6E3E1; color: var(--vino-700); font-size: .85rem; font-weight: 600; }
 
 .preview-bar { position: relative; z-index: 200; padding: 8px 14px; text-align: center; background: var(--oro-400); color: var(--vino-900); font-size: .85rem; font-weight: 800; }
+
+/* ---------- Promociones ---------- */
+.sello {
+  position: absolute; top: 12px; right: 12px; z-index: 2; display: grid; place-items: center;
+  min-width: 58px; height: 58px; padding: 0 8px; border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, #E0533D, #A81E12); color: #fff;
+  font-weight: 800; font-size: 1rem; letter-spacing: -.3px; line-height: 1;
+  border: 2px solid #FFE0A8; box-shadow: 0 8px 18px -6px rgba(120, 20, 10, .6); transform: rotate(-8deg);
+}
+.price--promo { color: #B3261E; }
+.price--promo s { font-family: var(--sans); font-size: .82rem; font-weight: 600; color: var(--texto); opacity: .75; margin-right: 4px; }
+.dish__promo { margin-top: 8px; padding: 6px 10px; border-radius: 10px; background: #FDEBE7; color: #9C2316; font-size: .8rem; font-weight: 700; line-height: 1.35; }
+.dish__promo--luego { background: #FBF3E2; color: var(--oro-700); }
+.dish--promo { box-shadow: 0 0 0 2px rgba(210, 67, 47, .55), 0 18px 36px -22px rgba(120, 20, 10, .5); }
+.dish--featured:nth-child(even) .price--promo { color: #FFB4A6; }
+.dish--featured:nth-child(even) .price--promo s { color: rgba(255, 251, 245, .7); }
+.dish--featured:nth-child(even) .dish__promo { background: rgba(255, 224, 168, .15); color: #FFE0A8; }
+.icono-plato--promo { background: #FDEBE7 !important; color: #9C2316 !important; border-color: #F3B9AE !important; }
+.cart-item__promo { font-style: normal; font-size: .72rem; font-weight: 800; color: #B3261E; background: #FDEBE7; padding: 2px 7px; border-radius: 99px; margin-left: 4px; white-space: nowrap; }
+.section--promos { background: linear-gradient(180deg, #FDF0EA 0%, transparent 100%); }
+.section--promos .section-head__kicker { color: #B3261E; }

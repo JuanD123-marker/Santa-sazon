@@ -97,6 +97,8 @@ window.SS = (() => {
   }
 
   /* ---------- Horario de una categoría (ej. desayunos de 6 a 11) ---------- */
+  /* "Sábado" → "sábados", "Viernes" → "viernes" */
+  const plural = d => { d = d.toLowerCase(); return d.endsWith("s") ? d : d + "s"; };
   function categoriaDisponible(cat, cuando = ahora()) {
     const hz = cat?.horario; if (!hz) return { ok: true };
     const dias = hz.dias?.length ? hz.dias : null;
@@ -105,7 +107,7 @@ window.SS = (() => {
     const horaOk = a == null || c == null || (cuando.minutos >= a && cuando.minutos < c);
     if (diaOk && horaOk) return { ok: true };
     const partes = [];
-    if (dias) partes.push(dias.length === 2 && dias.includes(0) && dias.includes(6) ? "sábados y domingos" : dias.map(d => DIAS[d].toLowerCase() + "s").join(", ").replace(/(.*), /, "$1 y "));
+    if (dias) partes.push(dias.length === 2 && dias.includes(0) && dias.includes(6) ? "sábados y domingos" : dias.map(d => plural(DIAS[d])).join(", ").replace(/(.*), /, "$1 y "));
     if (a != null && c != null) partes.push(`de ${hora12(hz.desde)} a ${hora12(hz.hasta)}`);
     return { ok: false, texto: "Se pide " + partes.join(" ") };
   }
@@ -113,6 +115,42 @@ window.SS = (() => {
   /* ---------- Agotados del día ---------- */
   /* item.agotadoHoy = { "abejorral": "2026-12-11" } → agotado solo ese día en esa sede */
   const agotadoEn = (item, sedeId, fecha = hoy()) => !!item && (item.disponible === false || item.agotadoHoy?.[sedeId] === fecha);
+
+  /* ---------- Promociones de un plato ----------
+     promo = { tipo: "porcentaje" | "pesos" | "2x1", valor, desde, hasta,
+               dias: [0..6], hDesde: "15:00", hHasta: "17:00", sede, visible } */
+  const textoDias = dias => dias.length === 2 && dias.includes(0) && dias.includes(6) ? "Sábados y domingos"
+    : dias.map(d => plural(DIAS[d])).join(", ").replace(/(.*), /, "$1 y ").replace(/^./, c => c.toUpperCase());
+  function estadoPromo(pr, sedeId, c = ahora()) {
+    if (!pr || !pr.tipo || pr.visible === false) return null;
+    if (pr.tipo !== "2x1" && !(pr.valor > 0)) return null;
+    const f = c.fecha;
+    if (pr.hasta && pr.hasta < f) return { estado: "vencida", texto: "Terminó el " + fechaCorta(pr.hasta) };
+    if (pr.desde && pr.desde > f) return { estado: "programada", texto: "Empieza el " + fechaCorta(pr.desde) };
+    if (pr.sede && pr.sede !== sedeId) return { estado: "otra-sede" };
+    if (pr.dias?.length && pr.dias.length < 7 && !pr.dias.includes(c.dia)) return { estado: "otro-dia", texto: textoDias(pr.dias) };
+    const a = aMin(pr.hDesde), b = aMin(pr.hHasta);
+    if (a != null && b != null) {
+      if (c.minutos < a) return { estado: "mas-tarde", texto: `Hoy desde las ${hora12(pr.hDesde)}` };
+      if (c.minutos >= b) return { estado: "termino-hoy", texto: "Ya terminó por hoy" };
+    }
+    return { estado: "activa" };
+  }
+  /* Precio con la rebaja (redondeado a $100). El 2x1 no cambia el precio de uno. */
+  const precioPromo = (precio, pr) => !pr ? precio
+    : pr.tipo === "porcentaje" ? Math.max(0, Math.round(precio * (1 - pr.valor / 100) / 100) * 100)
+    : pr.tipo === "pesos" ? Math.max(0, precio - pr.valor) : precio;
+  const selloPromo = pr => pr.tipo === "porcentaje" ? `-${pr.valor}%` : pr.tipo === "pesos" ? `-$${Number(pr.valor).toLocaleString("es-CO")}` : "2x1";
+  /* "Martes y jueves · 3:00 p.m. a 5:00 p.m. · Hasta el 24 dic" */
+  function textoPromo(pr) {
+    const partes = [];
+    if (pr.dias?.length && pr.dias.length < 7) partes.push(textoDias(pr.dias));
+    if (aMin(pr.hDesde) != null && aMin(pr.hHasta) != null) partes.push(`${hora12(pr.hDesde)} a ${hora12(pr.hHasta)}`);
+    const fin = textoFin(pr.hasta); if (fin) partes.push(fin);
+    return partes.join(" · ");
+  }
+  /* Cuánto se paga por una cantidad (en 2x1, de cada 2 se paga 1) */
+  const pagaPor = (cant, dosx1) => dosx1 ? cant - Math.floor(cant / 2) : cant;
 
   /* ---------- Catálogos (íconos, etiquetas y estilos de avisos) ---------- */
   /* Íconos que vienen de fábrica. El restaurante puede crear más desde el panel
@@ -187,6 +225,6 @@ window.SS = (() => {
       : `<div class="promo promo--${estilo}">${inner}</div>`;
   }
 
-  return { ahora, hoy, fechaCorta, textoFin, avisoHTML, esFestivo, festivos, hora12, aMin, estadoSede, textoHorario, categoriaDisponible, agotadoEn, DIAS, DIAS_CORTOS,
+  return { ahora, hoy, fechaCorta, textoFin, avisoHTML, estadoPromo, precioPromo, selloPromo, textoPromo, pagaPor, textoDias, esFestivo, festivos, hora12, aMin, estadoSede, textoHorario, categoriaDisponible, agotadoEn, DIAS, DIAS_CORTOS,
     ICONOS, ETIQUETAS, ESTILOS_AVISO, EMOJIS, iconosDe };
 })();

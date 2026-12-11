@@ -104,6 +104,15 @@ ETIQUETAS, ÍCONOS Y AVISOS
   Avisos: color, dibujo, foto propia o la del plato, precio especial y fechas. Arriba
   sale la vista previa de cómo queda. Si dura varios días dice "Hasta el domingo".
 
+PROMOCIONES
+  En el panel: abre el plato → "🔥 Poner en promoción". Tipos: % menos, $ menos o 2x1.
+  Se puede limitar por fechas, días (ej. solo martes), horas (ej. 3 a 5 p.m.) y sede.
+  En la página: precio anterior tachado, sello rojo sobre la foto y la sección
+  "Promociones de hoy" arriba del menú. El 2x1 se cobra solo en el pedido y el mensaje
+  de WhatsApp dice [Promo 2x1] o [Promo -20%] para que la sede la reconozca.
+  "Anunciarla arriba del menú" crea un aviso rojo con la promoción.
+  En Platos → Promociones se ven todas, con su estado (activa, empieza el…, terminó).
+
 ESTADÍSTICAS (pendiente)
   La página ya tiene marcados los puntos que se van a medir (platos vistos, pedidos
   enviados, sedes, búsquedas, hoteles…), pero está APAGADO. Se encenderá con las
