@@ -96,6 +96,14 @@ PANEL DE ADMINISTRACIÓN (la forma fácil de cambiar el menú)
   Con el botón "Ver" (el ojo) se ve cómo queda la página antes de publicar.
   Al subir una foto se puede encuadrar (mover y acercar) antes de subirla.
 
+ETIQUETAS, ÍCONOS Y AVISOS
+  Etiqueta (sale sobre la foto): en el plato se toca una de la lista. Con "+ Otra" se
+  crea una nueva y queda guardada para los demás platos.
+  Íconos (debajo del nombre): hay 15 de fábrica. Con "+ Crear un ícono nuevo" se
+  escoge un dibujo y un nombre (ej. 🥑 Con aguacate). Los propios se borran con la ×.
+  Avisos: color, dibujo, foto propia o la del plato, precio especial y fechas. Arriba
+  sale la vista previa de cómo queda. Si dura varios días dice "Hasta el domingo".
+
 ESTADÍSTICAS (pendiente)
   La página ya tiene marcados los puntos que se van a medir (platos vistos, pedidos
   enviados, sedes, búsquedas, hoteles…), pero está APAGADO. Se encenderá con las

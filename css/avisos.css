@@ -1,0 +1,54 @@
+/* =====================================================================
+   SANTA SAZÓN · AVISOS (plato del día, promociones)
+   Lo usan la página y la vista previa del panel.
+   ===================================================================== */
+.promos { display: grid; gap: 12px; max-width: 720px; margin: 0 auto 18px; }
+.promos--varios { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 2px 2px 6px; margin-left: -2px; margin-right: -2px; }
+.promos--varios::-webkit-scrollbar { display: none; }
+.promos--varios .promo { flex: 0 0 86%; scroll-snap-align: start; }
+@media (min-width: 760px) {
+  .promos--varios { display: grid; grid-template-columns: 1fr 1fr; overflow: visible; max-width: 960px; }
+  .promos--varios .promo { flex: none; }
+}
+
+.promo {
+  --fondo: linear-gradient(135deg, #6E1418 0%, #2E0608 100%); --tinta: #FFFBF5; --acento: #EBD08F; --chip: rgba(235, 208, 143, .16);
+  position: relative; display: flex; align-items: center; gap: 14px; width: 100%; min-width: 0; overflow: hidden;
+  padding: 14px; border-radius: 18px; border: 1px solid rgba(201, 162, 75, .55);
+  background: var(--fondo); color: var(--tinta); text-align: left; font: inherit;
+  box-shadow: 0 2px 4px rgba(46, 6, 8, .08), 0 16px 30px -16px rgba(46, 6, 8, .55);
+}
+.promo::after { /* brillo suave de fondo */
+  content: ""; position: absolute; right: -40px; top: -60px; width: 180px; height: 180px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, .14), transparent 70%); pointer-events: none;
+}
+button.promo { cursor: pointer; transition: transform .2s ease, box-shadow .2s ease; }
+@media (hover: hover) { button.promo:hover { transform: translateY(-2px); } }
+button.promo:active { transform: scale(.99); }
+
+.promo__foto { flex: none; width: 88px; height: 88px; border-radius: 14px; overflow: hidden; background: rgba(255, 255, 255, .12); box-shadow: 0 0 0 2px var(--chip); }
+.promo__foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.promo__emoji { flex: none; display: grid; place-items: center; width: 62px; height: 62px; border-radius: 50%; background: var(--chip); font-size: 2rem; line-height: 1; }
+.promo__cuerpo { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; position: relative; z-index: 1; }
+.promo__kicker { font-size: .72rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--acento); }
+.promo__text {
+  font-family: "Cormorant Garamond", Georgia, serif; font-size: 1.35rem; font-weight: 700; line-height: 1.15;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere;
+}
+.promo__pie { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 5px; }
+.promo__precio { padding: 3px 10px; border-radius: 99px; background: var(--acento); color: #2E0608; font-size: .92rem; font-weight: 800; }
+.promo__fin { font-size: .78rem; font-weight: 700; opacity: .85; }
+.promo__cta { margin-left: auto; padding: 5px 12px; border-radius: 99px; border: 1.5px solid var(--acento); color: var(--acento); font-size: .8rem; font-weight: 800; white-space: nowrap; }
+
+.promo--oro { --fondo: linear-gradient(135deg, #F1D68E 0%, #C9A24B 100%); --tinta: #2E0608; --acento: #5E0F12; --chip: rgba(94, 15, 18, .12); border-color: #B08A35; }
+.promo--oro .promo__precio { color: #FFFBF5; }
+.promo--verde { --fondo: linear-gradient(135deg, #23794D 0%, #0E3A25 100%); --tinta: #FFFFFF; --acento: #C6F0D3; --chip: rgba(198, 240, 211, .16); border-color: #3E9B6A; }
+.promo--rojo { --fondo: linear-gradient(135deg, #D2432F 0%, #8E1B12 100%); --tinta: #FFFFFF; --acento: #FFE0A8; --chip: rgba(255, 224, 168, .18); border-color: #E2705E; }
+.promo--crema { --fondo: #FFFBF5; --tinta: #2A1714; --acento: #7A1A1E; --chip: #F3E8D8; border-color: #E6D3B8; }
+.promo--crema .promo__precio { color: #FFFBF5; }
+.promo--crema::after { background: radial-gradient(circle, rgba(201, 162, 75, .18), transparent 70%); }
+
+@media (max-width: 380px) {
+  .promo__foto { width: 72px; height: 72px; }
+  .promo__text { font-size: 1.2rem; }
+}

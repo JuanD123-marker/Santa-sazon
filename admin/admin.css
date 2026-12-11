@@ -332,3 +332,42 @@ button.fila:hover { background: var(--crema-50); }
 .recorte__zoom input { flex: 1; accent-color: var(--vino-700); }
 .recorte__botones { display: flex; gap: 10px; justify-content: flex-end; }
 .recorte__botones .boton { flex: 1; }
+
+/* ---------- Etiquetas, íconos y avisos ---------- */
+.campo__label small { font-weight: 600; color: var(--suave); margin-left: 4px; }
+.etiq { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 2px; }
+.etiq--chicas { margin: -4px 0 14px; gap: 6px; }
+.etiq--chicas .chip { padding: 6px 11px; font-size: .8rem; }
+.chip { padding: 8px 13px; border-radius: 99px; border: 1.5px solid var(--crema-300); background: #fff; color: var(--tinta); font: inherit; font-weight: 700; font-size: .88rem; cursor: pointer; }
+.chip--on { background: var(--vino-800); border-color: var(--vino-800); color: #fff; }
+.chip--nueva { border-style: dashed; color: var(--vino-700); background: transparent; }
+.chip:focus-visible { outline: 2px solid var(--oro-500); outline-offset: 2px; }
+.chip-caja { position: relative; display: inline-flex; }
+.chip-caja:has(.chip__x) .chip, .chip-caja:has(.chip__x) .marca span { padding-right: 32px; }
+.chip__x { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 24px; height: 24px; border-radius: 50%; border: 0; background: rgba(0, 0, 0, .07); color: inherit; font-size: 1rem; line-height: 1; cursor: pointer; z-index: 2; }
+.chip--on + .chip__x, .marca input:checked + span + .chip__x { color: #fff; background: rgba(255, 255, 255, .2); }
+.chip-caja:has(input:checked) .chip__x { color: #fff; background: rgba(255, 255, 255, .2); }
+
+.crear-icono { margin-top: 12px; border: 1.5px dashed var(--crema-300); border-radius: 14px; padding: 10px 12px; }
+.crear-icono summary { cursor: pointer; font-weight: 800; color: var(--vino-700); }
+.crear-icono[open] summary { margin-bottom: 6px; }
+.crear-icono__fila { display: flex; gap: 8px; margin-top: 10px; }
+.crear-icono__fila input { flex: 1; min-width: 0; border: 1px solid var(--crema-300); border-radius: 10px; padding: 9px 10px; font: inherit; }
+
+.emojis { display: grid; grid-template-columns: repeat(auto-fill, minmax(42px, 1fr)); gap: 6px; }
+.emoji { position: relative; display: grid; place-items: center; height: 42px; border-radius: 12px; border: 1.5px solid var(--crema-300); background: #fff; font-size: 1.3rem; cursor: pointer; padding: 0; color: var(--tinta); }
+.emoji input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.emoji:has(input:checked), .emoji--on { border-color: var(--vino-800); box-shadow: 0 0 0 2px var(--vino-800); background: var(--crema-100, #FBF5EC); }
+
+.estilos { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
+.estilo { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px; border-radius: 14px; border: 1.5px solid var(--crema-300); background: #fff; font: inherit; font-weight: 700; font-size: .82rem; color: var(--tinta); cursor: pointer; }
+.estilo .promo { height: 30px; padding: 0; border-radius: 9px; box-shadow: none; }
+.estilo--on { border-color: var(--vino-800); box-shadow: 0 0 0 2px var(--vino-800); }
+
+.aviso-previa { background: var(--crema-100, #FBF5EC); }
+.aviso-previa .promo { margin-top: 8px; pointer-events: none; }
+.fila__foto--aviso.aviso-oro { background: #F1D68E; }
+.fila__foto--aviso.aviso-verde { background: #CDEBD8; }
+.fila__foto--aviso.aviso-rojo { background: #F7CFC8; }
+.fila__foto--aviso.aviso-crema { background: #FFFBF5; }
+.portada--chica .portada { aspect-ratio: auto; height: 140px; }

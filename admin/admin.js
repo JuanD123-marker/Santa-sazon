@@ -26,9 +26,8 @@
   const CLAVE_SESION = "santasazon-panel-v2";
   const ES_LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
   const ITERACIONES = 600000;
-  const ETIQUETAS = ["Nuevo", "Especialidad", "Recomendado", "Plato estrella", "Fin de semana", "Para compartir"];
-  const TITULOS_AVISO = ["Plato del día", "Promoción", "Nuevo en el menú", "Aviso importante"];
-  const ICONOS = [["vegetariano", "🌿 Vegetariano"], ["picante", "🌶️ Picante"], ["compartir", "👥 Para compartir"], ["nuevo", "✨ Nuevo"]];
+  const TITULOS_AVISO = ["Plato del día", "Promoción", "Nuevo en el menú", "Aviso importante", "Solo por hoy", "Fin de semana",
+    "Combo especial", "Happy hour", "Temporada", "Evento especial", "Horario especial", "Domicilio gratis"];
   const ORDEN_DIAS = [1, 2, 3, 4, 5, 6, 0];
   const CLAVE_BORRADOR = "santasazon-borrador";
   const SS = window.SS;
@@ -197,6 +196,44 @@
   const imgFoto = (carpeta, f) => f ? `<img src="${esc(srcFoto(carpeta, f))}" alt="" loading="lazy">` : "";
   const inputFoto = (path, modo, carpeta, base) =>
     `<input type="file" accept="image/*" ${modo === "agregar" ? "multiple" : ""} data-subir="${esc(path)}" data-modo="${modo}" data-carpeta="${carpeta}" data-base="${esc(base || "")}">`;
+
+  /* ---------- Etiquetas e íconos (de fábrica + los del restaurante) ---------- */
+  const catalogo = () => (data.catalogos ||= {});
+  const ETIQ_FABRICA = new Set(SS.ETIQUETAS);
+  function todasEtiquetas() {
+    const set = new Set([...SS.ETIQUETAS, ...(data.catalogos?.etiquetas || [])]);
+    data.menu.forEach(s => s.grupos.forEach(g => g.platos.forEach(p => { if (p.etiqueta) set.add(p.etiqueta); })));
+    return [...set];
+  }
+  const ICON_FABRICA = new Set(SS.ICONOS.map(i => i.id));
+  const todosIconos = () => SS.iconosDe(data);
+  const usosIcono = id => { let n = 0; data.menu.forEach(s => s.grupos.forEach(g => g.platos.forEach(p => { if ((p.iconos || []).includes(id)) n++; }))); return n; };
+
+  function elegirEtiqueta(path) {
+    const actual = obtener(path) || "";
+    const propias = new Set(data.catalogos?.etiquetas || []);
+    return `<div class="campo"><span class="campo__label">Etiqueta sobre la foto <small>Opcional · toca una</small></span>
+      <div class="etiq">
+        <button type="button" class="chip ${actual ? "" : "chip--on"}" data-act="ponerEtiqueta" data-path="${esc(path)}" data-valor="">Ninguna</button>
+        ${todasEtiquetas().map(t => `<span class="chip-caja"><button type="button" class="chip ${t === actual ? "chip--on" : ""}" data-act="ponerEtiqueta" data-path="${esc(path)}" data-valor="${esc(t)}">${esc(t)}</button>${propias.has(t) && !ETIQ_FABRICA.has(t) ? `<button type="button" class="chip__x" data-act="quitarEtiqueta" data-valor="${esc(t)}" aria-label="Quitar ${esc(t)} de la lista">×</button>` : ""}</span>`).join("")}
+        <button type="button" class="chip chip--nueva" data-act="nuevaEtiqueta" data-path="${esc(path)}">+ Otra</button>
+      </div>
+      <span class="ayuda">Sale encima de la foto, ej. “Nuevo”. Con “+ Otra” creas una y queda en la lista para los demás platos.</span></div>`;
+  }
+
+  function elegirIconos(path) {
+    const sel = obtener(path + ".iconos") || [];
+    return `<div class="marcas">${todosIconos().map(i => `<span class="chip-caja"><label class="marca"><input type="checkbox" data-icono="${esc(path)}" value="${esc(i.id)}" ${sel.includes(i.id) ? "checked" : ""}><span>${esc(i.emoji || "•")} ${esc(i.texto)}</span></label>${ICON_FABRICA.has(i.id) ? "" : `<button type="button" class="chip__x" data-act="quitarIcono" data-valor="${esc(i.id)}" aria-label="Borrar el ícono ${esc(i.texto)}">×</button>`}</span>`).join("")}</div>
+      <details class="crear-icono">
+        <summary>+ Crear un ícono nuevo</summary>
+        <p class="ayuda">Escoge un dibujo y escribe qué significa. Queda disponible para todos los platos.</p>
+        <div class="emojis" role="radiogroup" aria-label="Dibujo del ícono">${SS.EMOJIS.map((e, k) => `<label class="emoji"><input type="radio" name="emojiIcono" value="${e}" ${k === 0 ? "checked" : ""}><span>${e}</span></label>`).join("")}</div>
+        <div class="crear-icono__fila">
+          <input id="iconoTexto" maxlength="24" placeholder="Ej. Con aguacate" autocomplete="off">
+          <button type="button" class="boton boton--primario boton--chico" data-act="crearIcono" data-path="${esc(path)}">Crear</button>
+        </div>
+      </details>`;
+  }
 
   function portada(path, carpeta, base) {
     const f = obtener(path);
@@ -414,7 +451,7 @@
         ${(data.anuncios || []).length ? `<ul class="lista">${data.anuncios.map((a, i) => {
           const [t, c] = estadoAviso(a);
           return `<li><button type="button" class="fila ${c === "oculto" ? "apagada" : ""}" data-abrir="anuncio" data-path="anuncios.${i}">
-            <span class="fila__foto fila__foto--aviso" aria-hidden="true">📣</span>
+            <span class="fila__foto fila__foto--aviso aviso-${esc(a.estilo || "vino")}" aria-hidden="true">${esc(a.emoji || "📣")}</span>
             <span class="fila__texto"><b>${esc(a.titulo || "Aviso")}</b><small>${esc(a.texto || "")}</small></span>
             <span class="estado estado--${c}">${esc(t)}</span><svg class="i"><use href="#i-flecha"/></svg></button></li>`;
         }).join("")}</ul>` : ""}
@@ -674,7 +711,7 @@
         ${campo("Nombre del plato", path + ".nombre", "texto", { ph: "Ej. Bandeja paisa" })}
         ${campo("Precio", path + ".precio", "precio", { ph: "0", ayuda: "Si el precio cambia según lo que escoja el cliente, ponlo abajo en “Lo que escoge el cliente”." })}
         ${campo("¿Qué trae el plato?", path + ".descripcion", "area", { filas: 4, ph: "Ej. Arroz, fríjoles, chicharrón, huevo…" })}
-        ${campo("Etiqueta sobre la foto (opcional)", path + ".etiqueta", "texto", { ph: "Ej. Nuevo", lista: "etiquetas", max: 22 })}
+        ${elegirEtiqueta(path + ".etiqueta")}
       </div>
       <div class="bloque">
         ${interruptoresHay(path)}
@@ -683,7 +720,7 @@
       </div>
       <div class="bloque">
         <h3>Íconos <small>Opcional. Salen debajo del nombre.</small></h3>
-        <div class="marcas">${ICONOS.map(([k, t]) => `<label class="marca"><input type="checkbox" data-icono="${esc(path)}" value="${k}" ${(p.iconos || []).includes(k) ? "checked" : ""}><span>${t}</span></label>`).join("")}</div>
+        ${elegirIconos(path)}
       </div>
       <div class="bloque">
         <h3>Más fotos <small>Se ven al abrir el plato</small></h3>
@@ -723,7 +760,7 @@
         ${campo("Texto en lugar del precio", path + ".precioTexto", "texto", { ph: "Ej. Consulta en la sede", ayuda: "Solo se usa si el plato no tiene precio." })}
       </details>
       <div class="bloque bloque--peligro"><button type="button" class="boton boton--peligro boton--grande" data-act="borrarActual" data-que="este plato">Eliminar este plato</button></div>
-      <datalist id="etiquetas">${ETIQUETAS.map(e => `<option value="${esc(e)}">`).join("")}</datalist>`
+`
     };
   }
 
@@ -931,14 +968,32 @@
     return {
       titulo: a.titulo || "Nuevo aviso",
       html: `
+      <div class="bloque aviso-previa">
+        <span class="campo__label">Así se ve en la página</span>
+        <div id="avisoPrevia">${previaAviso(a)}</div>
+      </div>
       <div class="bloque">
         ${campo("Título", path + ".titulo", "texto", { ph: "Ej. Plato del día", lista: "titulosAviso", max: 40 })}
-        ${campo("Texto", path + ".texto", "area", { filas: 2, ph: "Ej. Sancocho de gallina con arroz y aguacate · $18.000" })}
+        <div class="etiq etiq--chicas">${TITULOS_AVISO.map(t => `<button type="button" class="chip ${a.titulo === t ? "chip--on" : ""}" data-act="avisoTitulo" data-valor="${esc(t)}">${esc(t)}</button>`).join("")}</div>
+        ${campo("Texto", path + ".texto", "area", { filas: 2, ph: "Ej. Sancocho de gallina con arroz y aguacate" })}
         <label class="campo"><span class="campo__label">Al tocarlo, abrir este plato (opcional)</span>
           <select data-bind="${esc(path)}.plato" data-tipo="texto"><option value="">— Ninguno —</option>${nombres.map(n => `<option ${a.plato === n ? "selected" : ""}>${esc(n)}</option>`).join("")}</select>
-          <span class="ayuda">Así el cliente lo puede pedir de una vez.</span></label>
+          <span class="ayuda">Así el cliente lo puede pedir de una vez. Si el plato tiene foto y precio, salen solos.</span></label>
         ${sedes().length > 1 ? `<label class="campo"><span class="campo__label">¿En qué sede?</span>
           <select data-bind="${esc(path)}.sede" data-tipo="texto"><option value="">Todas las sedes</option>${sedes().map(x => `<option value="${esc(x.id)}" ${a.sede === x.id ? "selected" : ""}>Solo ${esc(x.nombre)}</option>`).join("")}</select></label>` : ""}
+        ${campo("Precio especial (opcional)", path + ".precio", "dinero", { ph: "Ej. 18.000", ayuda: "Si lo dejas vacío y escogiste un plato, se muestra el precio del plato." })}
+      </div>
+      <div class="bloque">
+        <h3>Diseño</h3>
+        <span class="campo__label">Color</span>
+        <div class="estilos">${SS.ESTILOS_AVISO.map(x => `<button type="button" class="estilo estilo--${x.id} ${(a.estilo || "vino") === x.id ? "estilo--on" : ""}" data-act="avisoEstilo" data-valor="${x.id}"><span class="promo promo--${x.id}" aria-hidden="true"></span>${esc(x.texto)}</button>`).join("")}</div>
+        <span class="campo__label" style="margin-top:14px">Dibujo</span>
+        <div class="emojis">
+          <button type="button" class="emoji ${a.emoji ? "" : "emoji--on"}" data-act="avisoEmoji" data-valor=""><span style="font-size:.75rem;font-weight:700">Sin</span></button>
+          ${SS.EMOJIS.map(e => `<button type="button" class="emoji ${a.emoji === e ? "emoji--on" : ""}" data-act="avisoEmoji" data-valor="${e}"><span>${e}</span></button>`).join("")}</div>
+        <span class="campo__label" style="margin-top:14px">Foto propia (opcional)</span>
+        <div class="portada--chica">${portada(path + ".foto", "platos", a.titulo || "aviso")}</div>
+        ${a.foto ? `<button type="button" class="boton boton--suave boton--chico" data-act="avisoSinFoto">Quitar foto propia</button>` : `<span class="ayuda">Si no subes una, se usa la del plato escogido.</span>`}
       </div>
       <div class="bloque">
         <h3>¿Cuándo se ve? <small>Déjalo vacío para que se vea siempre</small></h3>
@@ -957,6 +1012,17 @@
       <div class="bloque bloque--peligro"><button type="button" class="boton boton--peligro boton--grande" data-act="borrarActual" data-que="este aviso">Eliminar aviso</button></div>
       <datalist id="titulosAviso">${TITULOS_AVISO.map(e => `<option value="${esc(e)}">`).join("")}</datalist>`
     };
+  }
+
+  function previaAviso(a) {
+    let p = null;
+    if (a.plato) data.menu.forEach(s => s.grupos.forEach(g => g.platos.forEach(x => { if (!p && x.nombre === a.plato) p = x; })));
+    const f = a.foto || p?.foto;
+    const sede = a.sede ? sedes().find(x => x.id === a.sede)?.nombre : "";
+    return SS.avisoHTML({ ...a, titulo: a.titulo || "Título", texto: a.texto || "Escribe el texto del aviso" }, {
+      esc, pesos: n => "$" + Number(n).toLocaleString("es-CO"),
+      foto: f ? srcFoto("platos", f) : "", precio: a.precio ?? p?.precio ?? null, sede, accion: p ? 'tabindex="-1"' : ""
+    });
   }
 
   /* ---------- Cambiar precios de varios platos ---------- */
@@ -1203,6 +1269,52 @@
         setTimeout(() => $('#hojaCuerpo textarea')?.focus(), 50);
         return;
       }
+      case "ponerEtiqueta": poner(path, b.dataset.valor || undefined); break;
+      case "nuevaEtiqueta": {
+        const t = (prompt("Escribe la etiqueta nueva (máximo 22 letras). Ej. Receta de la abuela") || "").trim().slice(0, 22);
+        if (!t) return;
+        const c = catalogo();
+        if (!todasEtiquetas().some(x => x.toLowerCase() === t.toLowerCase())) (c.etiquetas ||= []).push(t);
+        poner(path, todasEtiquetas().find(x => x.toLowerCase() === t.toLowerCase()) || t);
+        break;
+      }
+      case "quitarEtiqueta": {
+        const c = catalogo();
+        c.etiquetas = (c.etiquetas || []).filter(x => x !== b.dataset.valor);
+        if (!c.etiquetas.length) delete c.etiquetas;
+        if (!Object.keys(c).length) delete data.catalogos;
+        break;
+      }
+      case "crearIcono": {
+        const caja = b.closest(".crear-icono");
+        const texto = $("#iconoTexto", caja).value.trim().slice(0, 24);
+        const emoji = $("input[name=emojiIcono]:checked", caja)?.value || "•";
+        if (!texto) { $("#iconoTexto", caja).focus(); return; }
+        const ya = todosIconos().find(x => x.texto.toLowerCase() === texto.toLowerCase());
+        let id = ya?.id;
+        if (!ya) {
+          id = slug(texto) || "icono"; let k = 2; while (todosIconos().some(x => x.id === id)) id = slug(texto) + "-" + k++;
+          (catalogo().iconos ||= []).push({ id, emoji, texto });
+        }
+        const p = obtener(path); p.iconos = [...new Set([...(p.iconos || []), id])];
+        break;
+      }
+      case "quitarIcono": {
+        const id = b.dataset.valor, n = usosIcono(id);
+        const ic = todosIconos().find(x => x.id === id);
+        if (!confirm(`¿Borrar el ícono “${ic?.texto || id}”?${n ? `\nSe quita de ${n} plato${n === 1 ? "" : "s"}.` : ""}`)) return;
+        const c = catalogo();
+        c.iconos = (c.iconos || []).filter(x => x.id !== id); if (!c.iconos.length) delete c.iconos;
+        if (!Object.keys(c).length) delete data.catalogos;
+        data.menu.forEach(s => s.grupos.forEach(g => g.platos.forEach(p => {
+          if (p.iconos?.includes(id)) { p.iconos = p.iconos.filter(x => x !== id); if (!p.iconos.length) delete p.iconos; }
+        })));
+        break;
+      }
+      case "avisoTitulo": poner(hoja.path + ".titulo", b.dataset.valor); break;
+      case "avisoSinFoto": poner(hoja.path + ".foto", undefined); break;
+      case "avisoEstilo": poner(hoja.path + ".estilo", b.dataset.valor === "vino" ? undefined : b.dataset.valor); break;
+      case "avisoEmoji": poner(hoja.path + ".emoji", b.dataset.valor || undefined); break;
       case "avisoFechas": {
         const a = obtener(hoja.path), hoy = SS.hoy();
         if (b.dataset.rango === "hoy") { a.desde = hoy; a.hasta = hoy; }
@@ -1405,6 +1517,7 @@
         if (nombreAntes) (data.anuncios || []).forEach(a => { if (a.plato === nombreAntes) a.plato = obtener(el.dataset.bind) || ""; });
         marcarCambio();
         if (hoja?.tipo === "lista") { const vp = $("#vistaPrevia"); if (vp) vp.innerHTML = vistaPrevia(obtener(`opcionesComunes.${hoja.path}`)); }
+        if (hoja?.tipo === "anuncio") { const vp = $("#avisoPrevia"); if (vp) vp.innerHTML = previaAviso(obtener(hoja.path)); }
         if (el.dataset.bind.endsWith(".nombre") && hoja && hoja.tipo !== "lista" && el.closest("#hojaCuerpo")) {
           const n = el.value.trim(); if (n && !el.closest(".opcion")) $("#hojaTitulo").textContent = n;
         }
@@ -1637,6 +1750,7 @@
     if (cats(a) !== cats(d)) cosas.push("categorías y orden");
     if (J(a.negocio) !== J(d.negocio)) cosas.push("datos del restaurante");
     if (J(a.hoteles) !== J(d.hoteles)) cosas.push("hoteles");
+    if (J(a.catalogos || {}) !== J(d.catalogos || {})) cosas.push("etiquetas e íconos");
     if (agot) cosas.unshift("agotados");
     if (J(a.anuncios || []) !== J(d.anuncios || [])) cosas.unshift("avisos");
     const u = [...new Set(cosas)];
@@ -1763,6 +1877,7 @@
       x.horas ||= structuredClone(igual?.horas || vacio());
     });
     delete data.negocio.horario;
+    if (data.catalogos && !Object.keys(data.catalogos).length) delete data.catalogos;
     unificarListas();
   }
 

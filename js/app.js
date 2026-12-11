@@ -35,8 +35,9 @@
   const valorNombre = v => typeof v === "string" ? v : v.nombre;
 
   /* Íconos de los platos */
-  const ICONOS = { vegetariano: ["🌿", "Vegetariano"], picante: ["🌶️", "Picante"], compartir: ["👥", "Para compartir"], nuevo: ["✨", "Nuevo"] };
-  const iconos = p => (p.iconos || []).filter(k => ICONOS[k]).map(k => `<span class="icono-plato" title="${ICONOS[k][1]}"><span aria-hidden="true">${ICONOS[k][0]}</span> ${ICONOS[k][1]}</span>`).join("");
+  let ICONOS = new Map(); // se llena con los de fábrica + los propios del restaurante
+  const iconos = p => (p.iconos || []).map(k => ICONOS.get(k)).filter(Boolean)
+    .map(i => `<span class="icono-plato" title="${esc(i.texto)}"><span aria-hidden="true">${esc(i.emoji || "•")}</span> ${esc(i.texto)}</span>`).join("");
 
   /* ¿Está agotado? Depende de la sede escogida. Sin sede: solo si se acabó en todas */
   function estaAgotado(it) {
@@ -708,16 +709,20 @@
       && (!a.sede || !SEDE || a.sede === SEDE));
     const caja = $("#anuncios");
     caja.hidden = !lista.length;
+    caja.classList.toggle("promos--varios", lista.length > 1);
     caja.innerHTML = lista.map(a => {
       const idx = a.plato ? platos.findIndex(p => p.nombre === a.plato && p.seccion !== "bebidas") : -1;
+      const p = idx >= 0 ? platos[idx] : null;
       const sede = a.sede && !SEDE ? NEGOCIO.sedes.find(s => s.id === a.sede) : null;
-      const cuerpo = `
-        <span class="promo__kicker">${esc(a.titulo || "Hoy")}${sede ? ` · solo ${esc(sede.nombre)}` : ""}</span>
-        ${a.texto ? `<span class="promo__text">${esc(a.texto)}</span>` : ""}
-        ${idx >= 0 ? `<span class="promo__cta">Ver y pedir →</span>` : ""}`;
-      return idx >= 0
-        ? `<button type="button" class="promo" data-promo="${idx}" data-titulo="${esc(a.titulo || a.texto || "")}">${cuerpo}</button>`
-        : `<div class="promo">${cuerpo}</div>`;
+      const foto = a.foto ? fotoMini(a.foto) : p?.foto ? fotoMini(p.foto) : "";
+      const disponible = p && !p.agotado && !p.fuera && p.precio != null;
+      return SS.avisoHTML(a, {
+        esc, pesos, foto,
+        precio: a.precio ?? (disponible ? p.precio : null),
+        sede: sede?.nombre,
+        nota: p?.agotado ? "Agotado por hoy" : p?.fuera || "",
+        accion: p ? `data-promo="${idx}" data-titulo="${esc(a.titulo || a.texto || "")}"` : ""
+      });
     }).join("");
   }
 
@@ -788,6 +793,7 @@
     NEGOCIO.sedes.forEach((s, i) => { s.id ||= "sede-" + i; });
     HOTELES = d.hoteles || [];
     ANUNCIOS = d.anuncios || [];
+    ICONOS = new Map(SS.iconosDe(d).map(i => [i.id, i]));
     /* Sede: la del enlace (?sede=itagui, para los QR), si no la que escogió antes */
     const pedida = new URLSearchParams(location.search).get("sede");
     let guardada = null; try { guardada = localStorage.getItem(CLAVE_SEDE); } catch { /* */ }

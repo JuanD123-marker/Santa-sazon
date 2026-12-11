@@ -584,12 +584,6 @@ body.has-cart .footer { padding-bottom: 170px; }
 .open-state--btn { font-size: .75rem; font-weight: 600; color: inherit !important; opacity: .85; }
 .open-state--btn i { background: currentColor !important; box-shadow: none !important; }
 
-.promos { display: grid; gap: 10px; max-width: 720px; margin: 0 auto 18px; }
-.promo { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; width: 100%; text-align: left; font: inherit; padding: 16px 18px; border-radius: var(--r-md); border: 1px solid var(--oro-500); background: linear-gradient(135deg, var(--vino-700), var(--vino-900)); color: var(--crema-50); box-shadow: var(--sombra-2); }
-button.promo { cursor: pointer; }
-.promo__kicker { font-size: .75rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--oro-300); }
-.promo__text { font-family: var(--serif); font-size: 1.35rem; font-weight: 700; line-height: 1.2; }
-.promo__cta { margin-top: 4px; font-size: .85rem; font-weight: 700; color: var(--oro-300); }
 
 .section-head__hours { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; padding: 5px 12px; border-radius: 999px; background: var(--crema-200); color: var(--oro-700); font-size: .82rem; font-weight: 700; }
 .section-head__hours.is-closed { background: #F6E3E1; color: var(--vino-600); }

@@ -114,5 +114,79 @@ window.SS = (() => {
   /* item.agotadoHoy = { "abejorral": "2026-12-11" } → agotado solo ese día en esa sede */
   const agotadoEn = (item, sedeId, fecha = hoy()) => !!item && (item.disponible === false || item.agotadoHoy?.[sedeId] === fecha);
 
-  return { ahora, hoy, esFestivo, festivos, hora12, aMin, estadoSede, textoHorario, categoriaDisponible, agotadoEn, DIAS, DIAS_CORTOS };
+  /* ---------- Catálogos (íconos, etiquetas y estilos de avisos) ---------- */
+  /* Íconos que vienen de fábrica. El restaurante puede crear más desde el panel
+     (se guardan en catalogos.iconos del menú). */
+  const ICONOS = [
+    { id: "vegetariano", emoji: "🌿", texto: "Vegetariano" },
+    { id: "picante", emoji: "🌶️", texto: "Picante" },
+    { id: "compartir", emoji: "👥", texto: "Para compartir" },
+    { id: "nuevo", emoji: "✨", texto: "Nuevo" },
+    { id: "recomendado", emoji: "⭐", texto: "Recomendado" },
+    { id: "mas-pedido", emoji: "🔥", texto: "El más pedido" },
+    { id: "de-la-casa", emoji: "👨‍🍳", texto: "Receta de la casa" },
+    { id: "ninos", emoji: "🧒", texto: "Para niños" },
+    { id: "saludable", emoji: "🥗", texto: "Saludable" },
+    { id: "sin-gluten", emoji: "🌾", texto: "Sin gluten" },
+    { id: "sin-lactosa", emoji: "🥛", texto: "Sin lactosa" },
+    { id: "rapido", emoji: "⏱️", texto: "Sale rápido" },
+    { id: "porcion-grande", emoji: "🍽️", texto: "Porción grande" },
+    { id: "proteina", emoji: "💪", texto: "Alto en proteína" },
+    { id: "del-mar", emoji: "🐟", texto: "Del mar" }
+  ];
+  const ETIQUETAS = ["Nuevo", "Especialidad", "Recomendado", "Plato estrella", "El más pedido", "Del chef",
+    "Tradicional", "Para compartir", "Fin de semana", "Promoción", "Solo hoy", "De temporada", "Edición limitada"];
+  const ESTILOS_AVISO = [
+    { id: "vino", texto: "Vino" }, { id: "oro", texto: "Dorado" }, { id: "verde", texto: "Verde" },
+    { id: "rojo", texto: "Rojo" }, { id: "crema", texto: "Claro" }
+  ];
+  const EMOJIS = ["🍲", "🍳", "🥩", "🍗", "🐷", "🐟", "🦐", "🥘", "🍝", "🥗", "🥑", "🧀", "🌽", "🍋", "🥤", "☕",
+    "🍰", "🔥", "⭐", "✨", "🎉", "🆕", "💰", "⏰", "📣", "❤️", "🏆", "🌱", "👨‍🍳", "🧒", "👥", "🍽️"];
+  /* Todos los íconos: los de fábrica + los propios del restaurante */
+  const iconosDe = datos => {
+    const propios = (datos?.catalogos?.iconos || []).filter(i => i && i.id && i.texto);
+    const m = new Map(ICONOS.map(i => [i.id, i]));
+    propios.forEach(i => m.set(i.id, i));
+    return [...m.values()];
+  };
+
+  /* ---------- Avisos (plato del día, promociones) ---------- */
+  const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+  const fechaCorta = f => { const [, m, d] = String(f).split("-").map(Number); return `${d} ${MESES[m - 1]}`; };
+  /* "Solo hoy", "Hasta mañana", "Hasta el domingo", "Hasta el 24 dic" */
+  function textoFin(hasta) {
+    if (!hasta) return "";
+    const h = hoy();
+    if (hasta < h) return "";
+    if (hasta === h) return "Solo hoy";
+    const dias = Math.round((Date.parse(hasta + "T12:00:00Z") - Date.parse(h + "T12:00:00Z")) / 864e5);
+    if (dias === 1) return "Hasta mañana";
+    if (dias < 7) return "Hasta el " + DIAS[new Date(hasta + "T12:00:00Z").getUTCDay()].toLowerCase();
+    return "Hasta el " + fechaCorta(hasta);
+  }
+  /* Tarjeta de un aviso. o = { esc, pesos, foto, precio, sede, accion, nota } */
+  function avisoHTML(a, o) {
+    const e = o.esc;
+    const estilo = ESTILOS_AVISO.some(x => x.id === a.estilo) ? a.estilo : "vino";
+    const fin = o.nota || textoFin(a.hasta);
+    const pie = o.precio != null || fin || o.accion;
+    const inner = `
+      ${o.foto ? `<span class="promo__foto"><img src="${e(o.foto)}" alt="" loading="lazy" decoding="async" onerror="this.parentNode.remove()"></span>`
+        : a.emoji ? `<span class="promo__emoji" aria-hidden="true">${e(a.emoji)}</span>` : ""}
+      <span class="promo__cuerpo">
+        <span class="promo__kicker">${o.foto && a.emoji ? e(a.emoji) + " " : ""}${e(a.titulo || "Hoy")}${o.sede ? ` · solo ${e(o.sede)}` : ""}</span>
+        ${a.texto ? `<span class="promo__text">${e(a.texto)}</span>` : ""}
+        ${pie ? `<span class="promo__pie">
+          ${o.precio != null ? `<b class="promo__precio">${o.pesos(o.precio)}</b>` : ""}
+          ${fin ? `<span class="promo__fin">${e(fin)}</span>` : ""}
+          ${o.accion && !o.nota ? `<span class="promo__cta">Pedir →</span>` : ""}
+        </span>` : ""}
+      </span>`;
+    return o.accion
+      ? `<button type="button" class="promo promo--${estilo}" ${o.accion}>${inner}</button>`
+      : `<div class="promo promo--${estilo}">${inner}</div>`;
+  }
+
+  return { ahora, hoy, fechaCorta, textoFin, avisoHTML, esFestivo, festivos, hora12, aMin, estadoSede, textoHorario, categoriaDisponible, agotadoEn, DIAS, DIAS_CORTOS,
+    ICONOS, ETIQUETAS, ESTILOS_AVISO, EMOJIS, iconosDe };
 })();
