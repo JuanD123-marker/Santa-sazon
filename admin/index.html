@@ -7,74 +7,130 @@
   <title>Panel · Santa Sazón</title>
   <meta name="theme-color" content="#4A0B0E">
   <link rel="icon" type="image/png" href="../img/logo.png">
-  <link rel="stylesheet" href="admin.css?v=5">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="admin.css?v=12">
 </head>
 <body>
 
-  <header class="top">
-    <img src="../img/logo.png" alt="" width="36" height="30">
-    <strong>Panel Santa Sazón</strong>
-    <span class="top__estado" id="estado"></span>
-    <a class="top__link" href="../" target="_blank" rel="noopener">Ver página ↗</a>
-    <button class="top__link" type="button" id="salir" hidden>Salir</button>
-  </header>
-
-  <!-- ============ ENTRAR ============ -->
-  <main class="login" id="login" hidden>
-    <h1>Entrar al panel</h1>
-    <p>Desde aquí puedes cambiar platos, precios, fotos, bebidas, hoteles y datos del restaurante. Los cambios se guardan en GitHub y salen en la página en 1 o 2 minutos.</p>
-
-    <form id="loginForm" class="box">
-      <label class="f"><span>Clave de GitHub (token)</span>
-        <input name="token" type="password" autocomplete="off" required placeholder="github_pat_…">
-      </label>
-      <label class="sw"><input type="checkbox" name="recordar" checked><span>Recordar en este dispositivo</span></label>
-      <details class="mini">
-        <summary>Repositorio (normalmente no se cambia)</summary>
-        <div class="grid3">
-          <label class="f"><span>Usuario</span><input name="owner" required></label>
-          <label class="f"><span>Repositorio</span><input name="repo" required></label>
-          <label class="f"><span>Rama</span><input name="branch" required></label>
-        </div>
-      </details>
-      <button class="btn btn--gold" type="submit">Entrar</button>
-      <button class="btn btn--ghost" type="button" id="probarLocal" hidden>Probar sin conectar (solo en este computador)</button>
-      <p class="error" id="loginError" hidden></p>
-    </form>
-
-    <details class="box ayuda">
-      <summary>¿Cómo saco la clave? (se hace una sola vez)</summary>
-      <ol>
-        <li>Entra a GitHub con la cuenta dueña de la página y abre <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">crear token (fine-grained)</a>.</li>
-        <li><b>Token name:</b> “Panel Santa Sazón”. <b>Expiration:</b> la que quieras (por ejemplo 1 año).</li>
-        <li><b>Repository access:</b> “Only select repositories” → elige <b>Santa-sazon</b>.</li>
-        <li><b>Permissions → Repository permissions → Contents:</b> “Read and write”. Nada más.</li>
-        <li>Toca <b>Generate token</b>, cópialo y pégalo arriba.</li>
-      </ol>
-      <p class="nota">Esa clave solo sirve para editar esta página. No la compartas: quien la tenga puede cambiar el menú. Si se pierde o alguien más la ve, bórrala en GitHub y crea otra. En un computador prestado, desmarca “Recordar” o toca “Salir” al terminar.</p>
-    </details>
+  <!-- ================= ENTRAR ================= -->
+  <main class="auth" id="vistaEntrar" hidden>
+    <div class="auth__card">
+      <img class="auth__logo" src="../img/logo.png" alt="Santa Sazón" width="120" height="99">
+      <h1>Panel de Santa Sazón</h1>
+      <p class="auth__sub">Entra para cambiar el menú, los precios y las fotos de la página.</p>
+      <form id="formEntrar" class="form" autocomplete="on">
+        <label class="campo"><span class="campo__label">Usuario</span>
+          <input name="usuario" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+        </label>
+        <label class="campo"><span class="campo__label">Contraseña</span>
+          <span class="clave"><input name="clave" type="password" autocomplete="current-password" required>
+          <button type="button" class="clave__ver" data-ver-clave aria-label="Mostrar contraseña">Ver</button></span>
+        </label>
+        <label class="check"><input type="checkbox" name="recordar" checked><span>No cerrar sesión en este dispositivo</span></label>
+        <button class="boton boton--primario boton--grande" type="submit">Entrar</button>
+        <p class="error" id="errorEntrar" hidden></p>
+      </form>
+      <div class="auth__links">
+        <button type="button" class="enlace" data-ir="config">¿Es la primera vez? Configurar el panel</button>
+        <button type="button" class="enlace" id="probarLocal" hidden>Probar sin conectar (solo en este computador)</button>
+      </div>
+    </div>
   </main>
 
-  <!-- ============ PANEL ============ -->
-  <div class="app" id="app" hidden>
-    <nav class="tabs" id="tabs">
-      <button type="button" data-tab="menu">Platos</button>
-      <button type="button" data-tab="bebidas">Bebidas</button>
-      <button type="button" data-tab="opciones">Opciones</button>
-      <button type="button" data-tab="negocio">Restaurante</button>
-      <button type="button" data-tab="hoteles">Hoteles</button>
-    </nav>
-    <main class="panel" id="panel"></main>
+  <!-- ================= CONFIGURAR (una sola vez) ================= -->
+  <main class="auth" id="vistaConfig" hidden>
+    <div class="auth__card auth__card--ancha">
+      <button type="button" class="enlace volver" data-ir="entrar">← Volver</button>
+      <h1>Configurar el panel</h1>
+      <p class="auth__sub">Esto se hace <b>una sola vez</b>. Después, tú y tu equipo entran solo con usuario y contraseña.</p>
+      <form id="formConfig" class="form">
+        <div class="paso"><span class="paso__num">1</span><div>
+          <h2>Pega la clave de GitHub</h2>
+          <p class="ayuda">Es la llave que permite guardar cambios en la página. Quedará guardada bajo tu contraseña.</p>
+          <label class="campo"><span class="campo__label">Clave de GitHub</span>
+            <input name="token" type="password" autocomplete="off" required placeholder="github_pat_…">
+          </label>
+          <details class="instrucciones">
+            <summary>¿Cómo consigo la clave?</summary>
+            <ol>
+              <li>Entra a GitHub con la cuenta dueña de la página y abre <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">este enlace</a>.</li>
+              <li>En <b>Token name</b> escribe: Panel Santa Sazón. En <b>Expiration</b> elige 1 año.</li>
+              <li>En <b>Repository access</b> elige “Only select repositories” y marca <b>Santa-sazon</b>.</li>
+              <li>En <b>Permissions</b> → <b>Contents</b> elige “Read and write”.</li>
+              <li>Toca <b>Generate token</b>, copia la clave y pégala aquí.</li>
+            </ol>
+          </details>
+        </div></div>
+        <div class="paso"><span class="paso__num">2</span><div>
+          <h2>Crea tu usuario</h2>
+          <div class="fila2">
+            <label class="campo"><span class="campo__label">Tu nombre</span><input name="nombre" required placeholder="Ej. Juan"></label>
+            <label class="campo"><span class="campo__label">Usuario</span><input name="usuario" required autocapitalize="none" spellcheck="false" placeholder="Ej. juan"></label>
+            <label class="campo"><span class="campo__label">Contraseña</span><input name="clave" type="password" required minlength="10" autocomplete="new-password"></label>
+            <label class="campo"><span class="campo__label">Repite la contraseña</span><input name="clave2" type="password" required minlength="10" autocomplete="new-password"></label>
+          </div>
+          <p class="ayuda">Mínimo 10 caracteres. Usa algo fácil de recordar para ti pero difícil de adivinar, por ejemplo una frase corta.</p>
+        </div></div>
+        <button class="boton boton--primario boton--grande" type="submit">Guardar y entrar</button>
+        <p class="error" id="errorConfig" hidden></p>
+      </form>
+    </div>
+  </main>
 
-    <div class="barra">
-      <button class="btn btn--ghost btn--sm" type="button" id="descartar">Descartar cambios</button>
-      <button class="btn btn--ghost btn--sm" type="button" id="copia">Descargar copia</button>
-      <button class="btn btn--gold" type="button" id="guardar">Guardar cambios</button>
+  <!-- ================= PANEL ================= -->
+  <div class="app" id="app" hidden>
+    <header class="cabeza">
+      <img src="../img/logo.png" alt="" width="38" height="31">
+      <div class="cabeza__marca"><strong>Santa Sazón</strong><small>Panel</small></div>
+      <a class="cabeza__ver" href="../" target="_blank" rel="noopener"><svg class="i"><use href="#i-ojo"/></svg><span>Ver página</span></a>
+      <button class="cabeza__cuenta" type="button" data-vista="cuenta" id="btnCuenta"><svg class="i"><use href="#i-usuario"/></svg><span id="nombreUsuario"></span></button>
+    </header>
+
+    <nav class="menu" id="menu" aria-label="Secciones del panel">
+      <button type="button" data-vista="platos"><svg class="i"><use href="#i-plato"/></svg><span>Platos</span></button>
+      <button type="button" data-vista="agotados"><svg class="i"><use href="#i-agotado"/></svg><span>Agotados</span></button>
+      <button type="button" data-vista="bebidas"><svg class="i"><use href="#i-vaso"/></svg><span>Bebidas</span></button>
+      <button type="button" data-vista="restaurante"><svg class="i"><use href="#i-tienda"/></svg><span>Restaurante</span></button>
+      <button type="button" data-vista="hoteles"><svg class="i"><use href="#i-cama"/></svg><span>Hoteles</span></button>
+    </nav>
+
+    <main class="vista" id="vista"></main>
+
+    <div class="publicar" id="barraPublicar" hidden>
+      <div class="publicar__texto"><strong>Tienes cambios sin publicar</strong><small>Nadie los ve hasta que los publiques.</small></div>
+      <button class="boton boton--suave" type="button" id="btnDescartar">Deshacer</button>
+      <button class="boton boton--primario" type="button" id="btnPublicar">Publicar</button>
     </div>
   </div>
 
-  <div class="toast" id="aviso" role="status" aria-live="polite"></div>
+  <!-- ================= HOJA DE EDICIÓN ================= -->
+  <dialog class="hoja" id="hoja" aria-labelledby="hojaTitulo">
+    <header class="hoja__cabeza">
+      <button type="button" class="hoja__atras" data-cerrar-hoja aria-label="Volver">←</button>
+      <h2 id="hojaTitulo"></h2>
+      <button type="button" class="boton boton--primario boton--chico" data-cerrar-hoja id="hojaListo">Listo</button>
+    </header>
+    <div class="hoja__cuerpo" id="hojaCuerpo"></div>
+  </dialog>
 
-  <script src="admin.js?v=1" defer></script>
+  <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
+
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-plato" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M3 14h18M5 14a7 7 0 0 1 14 0M12 5.5V4M5 14v.5A3.5 3.5 0 0 0 8.5 18h7a3.5 3.5 0 0 0 3.5-3.5V14"/></symbol>
+    <symbol id="i-agotado" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="m6 6 12 12"/></symbol>
+    <symbol id="i-vaso" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M6 4h12l-1.5 15.5a1.7 1.7 0 0 1-1.7 1.5H9.2a1.7 1.7 0 0 1-1.7-1.5zM6.6 10h10.8"/></symbol>
+    <symbol id="i-tienda" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M4 9.5 5.5 4h13L20 9.5M4 9.5h16M4 9.5a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0M5.5 12v8h13v-8M10 20v-5h4v5"/></symbol>
+    <symbol id="i-cama" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M3 18V6m0 7h18v5m0-5v-1.5A3.5 3.5 0 0 0 17.5 8H11v5M3 18h18"/><circle cx="7" cy="10" r="1.8" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+    <symbol id="i-usuario" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.8" fill="none" stroke="currentColor" stroke-width="1.8"/><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M4.5 20a7.5 7.5 0 0 1 15 0"/></symbol>
+    <symbol id="i-ojo" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+    <symbol id="i-camara" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+    <symbol id="i-buscar" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path stroke="currentColor" stroke-width="2" stroke-linecap="round" d="m20 20-4-4"/></symbol>
+    <symbol id="i-lapiz" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/></symbol>
+    <symbol id="i-flecha" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="m9 6 6 6-6 6"/></symbol>
+  </svg>
+
+  <script src="admin.js?v=11" defer></script>
 </body>
 </html>

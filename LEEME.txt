@@ -58,11 +58,25 @@ FOTOS DE LOS PLATOS
   pasta-santico.jpg            Pasta Santico   ← FALTA
 
 PANEL DE ADMINISTRACIÓN (la forma fácil de cambiar el menú)
-  Entra a https://juand123-marker.github.io/Santa-sazon/admin/ con la clave de GitHub
-  (en la misma página dice cómo sacarla). Desde ahí se cambian precios, platos, fotos,
-  bebidas, opciones, "agotado por hoy", sedes, horarios, eventos y hoteles.
-  Al tocar "Guardar cambios" queda publicado en 1 o 2 minutos.
-  Las fotos que se suben desde el panel se achican solas (máx. 1200 px).
+  Dirección: https://juand123-marker.github.io/Santa-sazon/admin/
+  Se entra con usuario y contraseña.
+
+  PRIMERA VEZ (una sola vez): en la pantalla de entrada toca "¿Es la primera vez?",
+  pega la clave de GitHub (ahí mismo explica cómo sacarla) y crea tu usuario.
+  La clave de GitHub queda guardada CIFRADA con la contraseña en admin/accesos.json:
+  sin una contraseña correcta no sirve para nada.
+
+  Pestañas:
+    Platos       precios, fotos, descripción, opciones (papa, huevos…), categorías
+    Agotados     marcar rápido lo que se acabó hoy
+    Bebidas      grupos, precios y bebidas
+    Restaurante  sedes, WhatsApp, horarios, domicilios, eventos
+    Hoteles      hoteles aliados y sus fotos
+    (tu nombre)  dar o quitar acceso a otras personas, cambiar contraseña,
+                 cambiar la clave de GitHub cuando venza
+
+  Los cambios quedan en borrador hasta tocar "Publicar". Salen en la página en 1 o 2 minutos.
+  Las fotos se achican solas antes de subirse.
 
 VARIAS FOTOS DE UN PLATO
   Desde el panel: abre el plato → "Más fotos". La tarjeta muestra el número de fotos.
