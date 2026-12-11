@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "token": {
+    "iv": "qNDnJqByqftPwzzM",
+    "datos": "78UWseu/ZwIOViAZIFU66wHiEb0o8RDTPZGasRwXVTajuz05DBuhHrV6lLeIUnlBa9pQ5P6GQr1sP2kaGMkCWyCkvEj+yeUfmUAp+/wsoLSLCQAalsXJHajm+xaoijhVC0BPOuzGcdUNxwkSMg=="
+  },
+  "usuarios": [
+    {
+      "usuario": "juandiguzman06",
+      "nombre": "JUAN DIEGO",
+      "sal": "GiOSrZbGbHs4ndnM/BFyOw==",
+      "iter": 600000,
+      "llave": {
+        "iv": "Frj9hmGDC/BSPomb",
+        "datos": "lw9ZHTTyyTjR0MRQqrNr0uaTSFAzvomzjCtbeoeXz0DoPx7R62Pms3m9RaM/mz0Z"
+      }
+    }
+  ]
+}
