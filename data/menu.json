@@ -148,16 +148,6 @@
           "nota": "Todos acompañados de arepa, mantequilla, cuajada y bebida. Agrégale huevos al gusto y calentado.",
           "platos": [
             {
-              "nombre": "Desayuno con Chicharrón",
-              "precio": 16000,
-              "foto": "desayuno-chicharron.jpg",
-              "opciones": [
-                "huevos-desayuno",
-                "adiciones-desayuno"
-              ],
-              "descripcion": "Chicharrón crocante y dorado, de los que suenan al morderlos. Arranca el día como se debe en Antioquia."
-            },
-            {
               "nombre": "Desayuno con Chorizo",
               "precio": 16000,
               "foto": "desayuno-chorizo.jpg",
@@ -167,6 +157,16 @@
               ],
               "descripcion": "Chorizo jugoso y bien sazonado, recién salido de la plancha. El sabor de la finca en tu mesa.",
               "destacado": true
+            },
+            {
+              "nombre": "Desayuno con Chicharrón",
+              "precio": 16000,
+              "foto": "desayuno-chicharron.jpg",
+              "opciones": [
+                "huevos-desayuno",
+                "adiciones-desayuno"
+              ],
+              "descripcion": "Chicharrón crocante y dorado, de los que suenan al morderlos. Arranca el día como se debe en Antioquia."
             },
             {
               "nombre": "Desayuno con Carne de Res",
