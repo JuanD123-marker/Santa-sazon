@@ -4,18 +4,92 @@
     "mensajePedido": "Hola Santa Sazón, quiero hacer un pedido 😋",
     "sedes": [
       {
+        "id": "abejorral",
         "nombre": "Abejorral",
         "direccion": "Cra. 51 #50-27",
         "telefono": "+57 321 751 1221",
         "whatsapp": "573217511221",
-        "mapa": "https://www.google.com/maps/search/?api=1&query=Cra+51+%2350-27+Abejorral+Antioquia"
+        "mapa": "https://www.google.com/maps/search/?api=1&query=Cra+51+%2350-27+Abejorral+Antioquia",
+        "horas": {
+          "semana": [
+            {
+              "abre": "08:00",
+              "cierra": "18:00"
+            },
+            {
+              "abre": "09:00",
+              "cierra": "16:30"
+            },
+            {
+              "abre": "09:00",
+              "cierra": "16:30"
+            },
+            {
+              "abre": "09:00",
+              "cierra": "16:30"
+            },
+            {
+              "abre": "09:00",
+              "cierra": "16:30"
+            },
+            {
+              "abre": "08:00",
+              "cierra": "16:30"
+            },
+            {
+              "abre": "08:00",
+              "cierra": "18:00"
+            }
+          ],
+          "festivos": {
+            "abre": "08:00",
+            "cierra": "18:00"
+          }
+        }
       },
       {
+        "id": "itagui",
         "nombre": "Itagüí · Suramérica",
         "direccion": "Cra. 52D, Cl. 75 AA Sur #280 · Mall Suramérica, primer piso",
         "telefono": "+57 323 561 1673",
         "whatsapp": "573235611673",
-        "mapa": "https://www.google.com/maps/search/?api=1&query=Mall+Suram%C3%A9rica+Itag%C3%BC%C3%AD"
+        "mapa": "https://www.google.com/maps/search/?api=1&query=Mall+Suram%C3%A9rica+Itag%C3%BC%C3%AD",
+        "horas": {
+          "semana": [
+            {
+              "abre": "08:00",
+              "cierra": "18:00"
+            },
+            {
+              "abre": "09:00",
+              "cierra": "16:30"
+            },
+            {
+              "abre": "09:00",
+              "cierra": "16:30"
+            },
+            {
+              "abre": "09:00",
+              "cierra": "16:30"
+            },
+            {
+              "abre": "09:00",
+              "cierra": "16:30"
+            },
+            {
+              "abre": "08:00",
+              "cierra": "16:30"
+            },
+            {
+              "abre": "08:00",
+              "cierra": "18:00"
+            }
+          ],
+          "festivos": {
+            "abre": "08:00",
+            "cierra": "18:00"
+          }
+        }
       }
     ],
     "horario": [
@@ -37,12 +111,14 @@
       {
         "sede": "Abejorral",
         "zonas": "Todo el pueblo",
-        "costo": "$4.000 · gratis si es cerca"
+        "costo": "$4.000 · gratis si es cerca",
+        "sedeId": "abejorral"
       },
       {
         "sede": "Itagüí · Suramérica",
         "zonas": "Itagüí, Sabaneta y Envigado. Otras zonas según disponibilidad",
-        "costo": "Desde $5.000 según la distancia"
+        "costo": "Desde $5.000 según la distancia",
+        "sedeId": "itagui"
       }
     ],
     "mediosPago": "Aceptamos todos los medios de pago.",
@@ -65,6 +141,7 @@
       "mensaje": "Hola Santa Sazón, quiero cotizar un evento 🎉\nTipo de evento: \nFecha: \nNúmero de personas: \nLugar (restaurante o externo):"
     }
   },
+  "anuncios": [],
   "menu": [
     {
       "id": "especialidades",

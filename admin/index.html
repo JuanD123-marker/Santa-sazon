@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;500;600;700;800&display=swap">
-  <link rel="stylesheet" href="admin.css?v=14">
+  <link rel="stylesheet" href="admin.css?v=16">
 </head>
 <body>
 
@@ -100,6 +100,7 @@
 
     <div class="publicar" id="barraPublicar" hidden>
       <div class="publicar__texto"><strong>Tienes cambios sin publicar</strong><small>Nadie los ve hasta que los publiques.</small></div>
+      <button class="boton boton--suave publicar__ver" type="button" id="btnVista" aria-label="Ver cómo queda" title="Ver cómo queda"><svg class="i"><use href="#i-ojo"/></svg><span>Ver</span></button>
       <button class="boton boton--suave" type="button" id="btnDescartar">Deshacer</button>
       <button class="boton boton--primario" type="button" id="btnPublicar">Publicar</button>
     </div>
@@ -131,6 +132,7 @@
     <symbol id="i-flecha" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="m9 6 6 6-6 6"/></symbol>
   </svg>
 
-  <script src="admin.js?v=14" defer></script>
+  <script src="../js/comun.js?v=10" defer></script>
+  <script src="admin.js?v=15" defer></script>
 </body>
 </html>

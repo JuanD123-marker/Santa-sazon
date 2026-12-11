@@ -27,6 +27,11 @@
   const ES_LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
   const ITERACIONES = 600000;
   const ETIQUETAS = ["Nuevo", "Especialidad", "Recomendado", "Plato estrella", "Fin de semana", "Para compartir"];
+  const TITULOS_AVISO = ["Plato del día", "Promoción", "Nuevo en el menú", "Aviso importante"];
+  const ICONOS = [["vegetariano", "🌿 Vegetariano"], ["picante", "🌶️ Picante"], ["compartir", "👥 Para compartir"], ["nuevo", "✨ Nuevo"]];
+  const ORDEN_DIAS = [1, 2, 3, 4, 5, 6, 0];
+  const CLAVE_BORRADOR = "santasazon-borrador";
+  const SS = window.SS;
 
   let sesion = null;      // { usuario, nombre, token, master }
   let local = false;      // modo de prueba (no se conecta a GitHub)
@@ -35,6 +40,8 @@
   let vista = "platos";
   let hoja = null;        // { tipo, path }
   let busqueda = "";
+  let original = null;    // lo que está publicado (para saber qué cambió)
+  let sedePanel = (() => { try { return localStorage.getItem("santasazon-panel-sede"); } catch { return null; } })();
   const previas = {};     // fotos recién subidas, para verlas antes de que GitHub las publique
 
   /* ---------------- Avisos ---------------- */
@@ -216,35 +223,96 @@
     </div>`;
   }
 
-  async function reducir(file) {
+  /* Ventana para encuadrar la foto (4:3, como se ve en la página). Devuelve null si cancela */
+  async function recortar(file) {
     let img;
     try { img = await createImageBitmap(file); }
     catch { throw new Error("No se pudo abrir esa imagen. Usa una foto JPG o PNG."); }
-    const k = Math.min(1, 1400 / img.width, 1400 / img.height);
-    const c = document.createElement("canvas");
-    c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
-    const ctx = c.getContext("2d");
-    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height);
-    ctx.drawImage(img, 0, 0, c.width, c.height);
-    const url = c.toDataURL("image/jpeg", 0.8);
-    return { url, b64: url.split(",")[1] };
+    let dlg = $("#recorte");
+    if (!dlg) {
+      document.body.insertAdjacentHTML("beforeend", `<dialog class="recorte" id="recorte" aria-label="Encuadrar la foto">
+        <div class="recorte__cabeza"><b>Encuadra la foto</b><small>Arrastra la foto para moverla y usa la barra para acercarla. Así se verá en la página.</small></div>
+        <div class="recorte__marco"><canvas></canvas></div>
+        <label class="recorte__zoom"><span aria-hidden="true">−</span><input type="range" min="1" max="3" step="0.01" value="1" aria-label="Acercar"><span aria-hidden="true">+</span></label>
+        <div class="recorte__botones"><button type="button" class="boton boton--suave" data-r="cancelar">Cancelar</button><button type="button" class="boton boton--primario" data-r="usar">Usar foto</button></div>
+      </dialog>`);
+      dlg = $("#recorte");
+    }
+    const cv = $("canvas", dlg), zoomEl = $("input", dlg), ctx = cv.getContext("2d");
+    dlg.showModal();
+    const W = cv.clientWidth, H = cv.clientHeight, dpr = window.devicePixelRatio || 1;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    const base = Math.max(W / img.width, H / img.height);
+    let zoom = 1, cx = img.width / 2, cy = img.height / 2, arr = null;
+    zoomEl.value = 1;
+    const k = () => base * zoom;
+    const dibujar = () => {
+      const e = k(), hw = W / 2 / e, hh = H / 2 / e;
+      cx = Math.min(Math.max(cx, hw), img.width - hw); cy = Math.min(Math.max(cy, hh), img.height - hh);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, H);
+      ctx.drawImage(img, W / 2 - cx * e, H / 2 - cy * e, img.width * e, img.height * e);
+    };
+    dibujar();
+    return new Promise(resolve => {
+      const ev = [
+        [cv, "pointerdown", e => { arr = { x: e.clientX, y: e.clientY }; cv.setPointerCapture(e.pointerId); }],
+        [cv, "pointermove", e => { if (!arr) return; const f = k(); cx -= (e.clientX - arr.x) / f; cy -= (e.clientY - arr.y) / f; arr = { x: e.clientX, y: e.clientY }; dibujar(); }],
+        [cv, "pointerup", () => { arr = null; }], [cv, "pointercancel", () => { arr = null; }],
+        [cv, "wheel", e => { e.preventDefault(); zoom = Math.min(3, Math.max(1, zoom - e.deltaY * 0.002)); zoomEl.value = zoom; dibujar(); }],
+        [zoomEl, "input", () => { zoom = Number(zoomEl.value); dibujar(); }],
+        [dlg, "cancel", e => { e.preventDefault(); fin(null); }],
+        [dlg, "click", e => {
+          const b = e.target.closest("[data-r]"); if (!b) return;
+          if (b.dataset.r === "cancelar") { fin(null); return; }
+          const f = k(), sw = W / f, sh = H / f;
+          const outW = Math.round(Math.min(1400, sw)), outH = Math.round(outW * H / W);
+          const c = document.createElement("canvas"); c.width = outW; c.height = outH;
+          const x = c.getContext("2d");
+          x.fillStyle = "#fff"; x.fillRect(0, 0, outW, outH); x.imageSmoothingQuality = "high";
+          x.drawImage(img, cx - sw / 2, cy - sh / 2, sw, sh, 0, 0, outW, outH);
+          const url = c.toDataURL("image/jpeg", 0.82);
+          fin({ url, b64: url.split(",")[1] });
+        }]
+      ];
+      ev.forEach(([el, t, f]) => el.addEventListener(t, f, t === "wheel" ? { passive: false } : undefined));
+      function fin(r) { ev.forEach(([el, t, f]) => el.removeEventListener(t, f)); dlg.close(); resolve(r); }
+    });
   }
+
   async function subirFotos(input) {
     const files = [...input.files]; if (!files.length) return;
+    input.value = "";
     const { subir: path, modo, carpeta, base } = input.dataset;
+    let listas = 0;
     try {
       for (const [n, file] of files.entries()) {
+        const r = await recortar(file);
+        if (!r) continue;
+        const { url, b64 } = r;
         aviso(files.length > 1 ? `Subiendo foto ${n + 1} de ${files.length}…` : "Subiendo foto…", "", 120000);
-        const { url, b64 } = await reducir(file);
         const nombre = `${slug(base) || "foto"}-${Date.now().toString(36)}.jpg`;
         if (!local) await escribirArchivo(`img/${carpeta}/${nombre}`, b64, `Foto nueva: ${nombre}`);
         previas[nombre] = url;
         if (modo === "poner") poner(path, nombre);
         else poner(path, [...(obtener(path) || []), nombre]);
+        listas++;
       }
+      if (!listas) { aviso("No se subió ninguna foto."); return; }
       marcarCambio(); refrescar();
       aviso("Foto lista. Toca “Publicar” para que salga en la página.", "ok");
     } catch (e) { aviso(e.message, "error", 6000); }
+  }
+
+  /* ---------------- Fechas ---------------- */
+  const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+  const fechaCorta = f => { const [, m, d] = String(f).split("-").map(Number); return `${d} ${MESES[m - 1]}`; };
+  function fechaHora(iso) {
+    const d = new Date(iso);
+    const dia = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bogota" }).format(d);
+    const hora = new Intl.DateTimeFormat("es-CO", { timeZone: "America/Bogota", hour: "numeric", minute: "2-digit" }).format(d);
+    const hoy = SS.hoy(), ayer = new Date(Date.parse(hoy + "T12:00:00Z") - 864e5).toISOString().slice(0, 10);
+    return `${dia === hoy ? "Hoy" : dia === ayer ? "Ayer" : fechaCorta(dia) + (dia.slice(0, 4) !== hoy.slice(0, 4) ? " " + dia.slice(0, 4) : "")}, ${hora}`;
   }
 
   /* ---------------- Ayudas del menú ---------------- */
@@ -264,8 +332,22 @@
     }
     return p.precio != null ? pesos(p.precio) : (p.precioTexto || "Sin precio");
   }
+  /* ---------- Sedes y agotados del día ---------- */
+  const sedes = () => data.negocio.sedes || [];
+  const sedeSel = () => sedes().find(x => x.id === sedePanel) || sedes()[0];
+  const corto = n => String(n || "").split(/\s*[·,-]\s*/)[0];
+  function agotadoTexto(it) {
+    const ss = sedes().filter(x => SS.agotadoEn(it, x.id));
+    if (!ss.length) return "";
+    return ss.length === sedes().length ? "Agotado hoy" : "Agotado en " + ss.map(x => corto(x.nombre)).join(", ");
+  }
+  function cambiarAgotado(it, sid, agotar) {
+    if (agotar) { (it.agotadoHoy ||= {})[sid] = SS.hoy(); return; }
+    if (it.disponible === false) delete it.disponible;
+    if (it.agotadoHoy) { delete it.agotadoHoy[sid]; if (!Object.keys(it.agotadoHoy).length) delete it.agotadoHoy; }
+  }
   const estadoPlato = p => p.visible === false ? '<span class="estado estado--oculto">Oculto</span>'
-    : p.disponible === false ? '<span class="estado estado--agotado">Agotado</span>' : "";
+    : agotadoTexto(p) ? `<span class="estado estado--agotado">${esc(agotadoTexto(p))}</span>` : "";
   const fotoFila = (carpeta, f, icono = "i-plato") =>
     `<span class="fila__foto"><svg class="i"><use href="#${icono}"/></svg>${f ? imgFoto(carpeta, f) : ""}</span>`;
   const coincide = (...textos) => !busqueda || normal(textos.join(" ")).includes(normal(busqueda));
@@ -285,7 +367,7 @@
         return `
           ${g.subtitulo ? `<p class="apartado">${esc(g.subtitulo)}</p>` : ""}
           <ul class="lista">${filas.map(({ p, path }) => `
-            <li><button type="button" class="fila ${p.visible === false || p.disponible === false ? "apagada" : ""}" data-abrir="plato" data-path="${path}">
+            <li><button type="button" class="fila ${p.visible === false || agotadoTexto(p) ? "apagada" : ""}" data-abrir="plato" data-path="${path}">
               ${fotoFila("platos", p.foto)}
               <span class="fila__texto"><b>${esc(p.nombre || "(sin nombre)")}</b><small>${esc(precioTexto(p))}</small></span>
               ${estadoPlato(p)}<svg class="i"><use href="#i-flecha"/></svg>
@@ -302,8 +384,25 @@
           ${grupos}
         </section>`;
     }).join("");
+    const hoy = SS.hoy();
+    const estadoAviso = a => a.visible === false ? ["Oculto", "oculto"] : a.hasta && a.hasta < hoy ? ["Ya pasó", "oculto"]
+      : a.desde && a.desde > hoy ? ["Desde el " + fechaCorta(a.desde), "oculto"] : ["Se ve ahora", "activo"];
+    const avisos = busqueda ? "" : `
+      <section class="tarjeta">
+        <div class="tarjeta__cabeza"><h2>Avisos en la página<small>Plato del día, promociones… Salen arriba del menú.</small></h2></div>
+        ${(data.anuncios || []).length ? `<ul class="lista">${data.anuncios.map((a, i) => {
+          const [t, c] = estadoAviso(a);
+          return `<li><button type="button" class="fila ${c === "oculto" ? "apagada" : ""}" data-abrir="anuncio" data-path="anuncios.${i}">
+            <span class="fila__foto fila__foto--aviso" aria-hidden="true">📣</span>
+            <span class="fila__texto"><b>${esc(a.titulo || "Aviso")}</b><small>${esc(a.texto || "")}</small></span>
+            <span class="estado estado--${c}">${esc(t)}</span><svg class="i"><use href="#i-flecha"/></svg></button></li>`;
+        }).join("")}</ul>` : ""}
+        <div class="pie"><button type="button" class="boton boton--agregar" data-act="nuevoAnuncio">+ Nuevo aviso</button></div>
+      </section>`;
     return `
       <div class="titulo"><h1>Platos</h1><p>Toca un plato para cambiar su precio, foto o descripción. ${total} platos en el menú.</p></div>
+      ${avisos}
+      <div class="acciones-top"><button type="button" class="boton boton--suave" data-abrir="precios">Cambiar precios de varios platos</button></div>
       <label class="buscar"><svg class="i"><use href="#i-buscar"/></svg><input type="search" data-buscar placeholder="Buscar un plato…" value="${esc(busqueda)}"></label>
       ${busqueda ? "" : `<div class="chips">${data.menu.map((s, si) => `<button type="button" data-ir-cat="${si}">${esc(s.menu || s.titulo)}</button>`).join("")}</div>`}
       ${cats || `<p class="vacio">No hay platos con “${esc(busqueda)}”.</p>`}
@@ -312,31 +411,34 @@
 
   /* ---------- Agotados ---------- */
   function pantallaAgotados() {
+    const sede = sedeSel(), sid = sede?.id;
+    const ag = it => SS.agotadoEn(it, sid);
     const agotados = [];
-    data.menu.forEach(s => s.grupos.forEach(g => g.platos.forEach(p => { if (p.disponible === false) agotados.push(p); })));
-    data.bebidas.forEach(g => g.items.forEach(b => { if (b.disponible === false) agotados.push(b); }));
+    data.menu.forEach(s => s.grupos.forEach(g => g.platos.forEach(p => { if (ag(p)) agotados.push(p); })));
+    data.bebidas.forEach(g => g.items.forEach(b => { if (ag(b)) agotados.push(b); }));
     const boton = path => {
-      const no = obtener(path)?.disponible === false;
-      return `<button type="button" class="hay ${no ? "hay--no" : "hay--si"}" data-act="hay" data-path="${path}">${no ? "Agotado" : "Hay"}</button>`;
+      const no = ag(obtener(path));
+      return `<button type="button" class="hay ${no ? "hay--no" : "hay--si"}" data-act="hay" data-path="${path}" data-sede="${esc(sid)}">${no ? "Agotado" : "Hay"}</button>`;
     };
     const platos = data.menu.map((s, si) => {
       const filas = [];
       s.grupos.forEach((g, gi) => g.platos.forEach((p, pi) => {
         if (p.visible === false || !coincide(p.nombre, s.titulo)) return;
         const path = `menu.${si}.grupos.${gi}.platos.${pi}`;
-        filas.push(`<li><div class="fila ${p.disponible === false ? "apagada" : ""}">${fotoFila("platos", p.foto)}<span class="fila__texto"><b>${esc(p.nombre)}</b><small>${esc(precioTexto(p))}</small></span>${boton(path)}</div></li>`);
+        filas.push(`<li><div class="fila ${ag(p) ? "apagada" : ""}">${fotoFila("platos", p.foto)}<span class="fila__texto"><b>${esc(p.nombre)}</b><small>${esc(precioTexto(p))}</small></span>${boton(path)}</div></li>`);
       }));
       return filas.length ? `<section class="tarjeta"><div class="tarjeta__cabeza"><h2>${esc(s.titulo)}</h2></div><ul class="lista">${filas.join("")}</ul></section>` : "";
     }).join("");
     const bebidas = data.bebidas.map((g, gi) => {
       const filas = g.items.map((b, bi) => (b.visible === false || !coincide(b.nombre, g.titulo)) ? "" :
-        `<li><div class="fila ${b.disponible === false ? "apagada" : ""}">${fotoFila("", null, "i-vaso")}<span class="fila__texto"><b>${esc(b.nombre)}</b><small>${esc(g.titulo)}</small></span>${boton(`bebidas.${gi}.items.${bi}`)}</div></li>`).join("");
+        `<li><div class="fila ${ag(b) ? "apagada" : ""}">${fotoFila("", null, "i-vaso")}<span class="fila__texto"><b>${esc(b.nombre)}</b><small>${esc(g.titulo)}</small></span>${boton(`bebidas.${gi}.items.${bi}`)}</div></li>`).join("");
       return filas ? `<section class="tarjeta"><div class="tarjeta__cabeza"><h2>${esc(g.titulo)}</h2></div><ul class="lista">${filas}</ul></section>` : "";
     }).join("");
     return `
-      <div class="titulo"><h1>Agotados hoy</h1><p>Toca <b>Hay</b> para marcar lo que se acabó. En la página sale como “Agotado” y no se puede pedir.</p></div>
-      <div class="resumen"><span>${agotados.length ? `<b>${agotados.length}</b> ${agotados.length === 1 ? "cosa agotada" : "cosas agotadas"}` : "Todo está disponible"}</span>
-        ${agotados.length ? `<button type="button" class="boton boton--suave boton--chico" data-act="todoHay">Volver a poner todo disponible</button>` : ""}</div>
+      <div class="titulo"><h1>Agotados hoy</h1><p>Toca <b>Hay</b> para marcar lo que se acabó. En la página sale como “Agotado” y no se puede pedir. <b>Mañana vuelve a estar disponible solo.</b></p></div>
+      ${sedes().length > 1 ? `<div class="segmento" role="radiogroup" aria-label="Sede">${sedes().map(x => `<button type="button" role="radio" aria-checked="${x.id === sid}" class="${x.id === sid ? "activo" : ""}" data-sede-panel="${esc(x.id)}">${esc(x.nombre)}</button>`).join("")}</div>` : ""}
+      <div class="resumen"><span>${agotados.length ? `<b>${agotados.length}</b> ${agotados.length === 1 ? "cosa agotada" : "cosas agotadas"} en ${esc(corto(sede?.nombre))}` : `Todo está disponible en ${esc(corto(sede?.nombre))}`}</span>
+        ${agotados.length ? `<button type="button" class="boton boton--suave boton--chico" data-act="todoHay" data-sede="${esc(sid)}">Poner todo disponible</button>` : ""}</div>
       <label class="buscar"><svg class="i"><use href="#i-buscar"/></svg><input type="search" data-buscar placeholder="Buscar…" value="${esc(busqueda)}"></label>
       ${platos}${bebidas}`;
   }
@@ -352,7 +454,7 @@
             <button type="button" class="boton boton--suave boton--chico" data-abrir="grupoBebida" data-path="bebidas.${gi}"><svg class="i" style="width:16px;height:16px"><use href="#i-lapiz"/></svg>Editar</button>
           </div>
           <ul class="lista">${g.items.map((b, bi) => `
-            <li><button type="button" class="fila ${b.visible === false || b.disponible === false ? "apagada" : ""}" data-abrir="bebida" data-path="bebidas.${gi}.items.${bi}">
+            <li><button type="button" class="fila ${b.visible === false || agotadoTexto(b) ? "apagada" : ""}" data-abrir="bebida" data-path="bebidas.${gi}.items.${bi}">
               <span class="fila__texto"><b>${esc(b.nombre || "(sin nombre)")}</b><small>${b.precio != null ? pesos(b.precio) : pesos(g.precio)}</small></span>
               ${estadoPlato(b)}<svg class="i"><use href="#i-flecha"/></svg>
             </button></li>`).join("")}</ul>
@@ -390,8 +492,8 @@
           ${campo("Enlace de Google Maps", p + ".mapa", "texto", { ph: "https://maps.app.goo.gl/…", ayuda: "En Google Maps busca la sede, toca “Compartir” y copia el enlace." })}`, "esta sede")}
       </div></section>
 
-      <section class="tarjeta"><div class="tarjeta__cabeza"><h2>Horario</h2></div><div class="tarjeta__cuerpo">
-        ${lista("negocio.horario", "horario", "+ Agregar horario", p => `<div class="fila2">${campo("Días", p + ".dias", "texto", { ph: "Lunes a viernes" })}${campo("Horas", p + ".horas", "texto", { ph: "8:00 a.m. – 5:00 p.m." })}</div>`, "este horario")}
+      <section class="tarjeta"><div class="tarjeta__cabeza"><h2>Horarios<small>Con esto la página dice si cada sede está abierta o cerrada</small></h2></div><div class="tarjeta__cuerpo">
+        ${sedes().map((x, si) => horarioSede(si)).join("")}
       </div></section>
 
       <section class="tarjeta"><div class="tarjeta__cabeza"><h2>Domicilios</h2></div><div class="tarjeta__cuerpo">
@@ -412,6 +514,29 @@
         ${campo("Instagram", "negocio.instagram", "texto", { ph: "restaurantesantasazon", ayuda: "Solo el nombre, sin @." })}
         ${campo("Mensaje al tocar “Pide por WhatsApp”", "negocio.mensajePedido", "area", { filas: 2 })}
       </div></section>`;
+  }
+
+  /* Fila de un día: ☑ Lunes  [09:00] a [16:30] */
+  function filaHora(path, etiqueta) {
+    const v = obtener(path);
+    return `<div class="hora">
+      <label class="hora__dia"><input type="checkbox" data-abre="${esc(path)}" ${v ? "checked" : ""}><span>${esc(etiqueta)}</span></label>
+      ${v ? `<span class="hora__horas"><input type="time" data-hora="${esc(path)}.abre" value="${esc(v.abre || "")}" aria-label="Abre a las"><span>a</span><input type="time" data-hora="${esc(path)}.cierra" value="${esc(v.cierra || "")}" aria-label="Cierra a las"></span>`
+        : `<span class="hora__cerrado">Cerrado</span>`}
+    </div>`;
+  }
+  function horarioSede(si) {
+    const x = sedes()[si];
+    x.horas ||= { semana: [null, null, null, null, null, null, null], festivos: null };
+    x.horas.semana ||= [null, null, null, null, null, null, null];
+    if (!("festivos" in x.horas)) x.horas.festivos = null;
+    const base = `negocio.sedes.${si}.horas`;
+    return `<div class="opcion horario">
+      <p class="horario__sede"><b>${esc(x.nombre || "Sede nueva")}</b></p>
+      ${ORDEN_DIAS.map(d => filaHora(`${base}.semana.${d}`, SS.DIAS[d])).join("")}
+      ${filaHora(`${base}.festivos`, "Festivos")}
+      ${sedes().length > 1 ? `<button type="button" class="boton boton--suave boton--chico" data-act="copiarHorario" data-i="${si}">Usar este mismo horario en las otras sedes</button>` : ""}
+    </div>`;
   }
 
   /* ---------- Hoteles ---------- */
@@ -442,6 +567,9 @@
           </div>`).join("") : `<p class="vacio">Cargando…</p>`}</div>
         <div class="pie"><button type="button" class="boton boton--agregar" data-abrir="personaNueva">+ Dar acceso a otra persona</button></div>
       </section>
+      <section class="tarjeta"><div class="tarjeta__cabeza"><h2>Historial de cambios<small>Quién publicó qué y cuándo. Puedes volver a una versión anterior.</small></h2></div><div class="tarjeta__cuerpo">
+        <button type="button" class="boton boton--suave" data-abrir="historial">Ver historial</button>
+      </div></section>
       <section class="tarjeta"><div class="tarjeta__cabeza"><h2>Seguridad</h2></div><div class="tarjeta__cuerpo">
         <button type="button" class="boton boton--suave" data-abrir="miClave">Cambiar mi contraseña</button>
         <button type="button" class="boton boton--suave" data-abrir="claveGithub">Cambiar la clave de GitHub</button>
@@ -506,6 +634,11 @@
       <div class="previa__chips">${(o.valores || []).map((v, i) => `<span class="previa__chip"><input type="${tipo}" tabindex="-1" ${!o.multiple && i === 0 ? "checked" : ""} disabled>${esc(v.nombre || "…")}${v.extra ? ` +${pesos(v.extra)}` : v.precio != null ? ` · ${pesos(v.precio)}` : ""}</span>`).join("")}</div>`;
   }
 
+  /* "Hay hoy en Abejorral" / "Hay hoy en Itagüí" */
+  const interruptoresHay = path => sedes().map(x => `
+    <label class="interruptor"><span class="interruptor__texto"><b>Hay hoy${sedes().length > 1 ? " en " + esc(corto(x.nombre)) : ""}</b><small>Apágalo si se acabó. Mañana vuelve a estar disponible solo.</small></span>
+      <input type="checkbox" data-hay="${esc(path)}" data-sede="${esc(x.id)}" ${SS.agotadoEn(obtener(path), x.id) ? "" : "checked"}></label>`).join("");
+
   function hojaPlato(path) {
     const p = obtener(path);
     const { arr, i } = padre(path);
@@ -523,9 +656,13 @@
         ${campo("Etiqueta sobre la foto (opcional)", path + ".etiqueta", "texto", { ph: "Ej. Nuevo", lista: "etiquetas", max: 22 })}
       </div>
       <div class="bloque">
-        ${interruptor("Hay hoy", "Apágalo si se acabó: sale como “Agotado”.", path + ".disponible", true)}
+        ${interruptoresHay(path)}
         ${interruptor("Mostrar en la página", "Apágalo para esconderlo sin borrarlo.", path + ".visible", true)}
         ${interruptor("Plato destacado", "Se ve en una tarjeta más grande.", path + ".destacado")}
+      </div>
+      <div class="bloque">
+        <h3>Íconos <small>Opcional. Salen debajo del nombre.</small></h3>
+        <div class="marcas">${ICONOS.map(([k, t]) => `<label class="marca"><input type="checkbox" data-icono="${esc(path)}" value="${k}" ${(p.iconos || []).includes(k) ? "checked" : ""}><span>${t}</span></label>`).join("")}</div>
       </div>
       <div class="bloque">
         <h3>Más fotos <small>Se ven al abrir el plato</small></h3>
@@ -584,6 +721,19 @@
       </div>
       <div class="bloque">${interruptor("Mostrar en la página", "Apágala para esconder toda la categoría.", path + ".visible", true)}</div>
       <div class="bloque">
+        <label class="interruptor"><span class="interruptor__texto"><b>Solo se pide en ciertas horas</b><small>Ej. desayunos de 6:00 a 11:00 a.m. Fuera de esa hora se ven en la página pero no se pueden pedir.</small></span>
+          <input type="checkbox" data-cat-horario="${esc(path)}" ${s.horario ? "checked" : ""}></label>
+        ${s.horario ? `
+          <div class="fila2">
+            <label class="campo"><span class="campo__label">Desde</span><input type="time" data-hora="${esc(path)}.horario.desde" value="${esc(s.horario.desde || "")}"></label>
+            <label class="campo"><span class="campo__label">Hasta</span><input type="time" data-hora="${esc(path)}.horario.hasta" value="${esc(s.horario.hasta || "")}"></label>
+          </div>
+          <div class="campo"><span class="campo__label">Qué días</span>
+            <div class="marcas">${ORDEN_DIAS.map(d => `<label class="marca marca--dia"><input type="checkbox" data-cat-dia="${esc(path)}" value="${d}" ${!s.horario.dias?.length || s.horario.dias.includes(d) ? "checked" : ""}><span>${SS.DIAS_CORTOS[d]}</span></label>`).join("")}</div>
+            <span class="ayuda">Para que solo se pida el fin de semana, deja marcados Sáb y Dom.</span>
+          </div>` : ""}
+      </div>
+      <div class="bloque">
         <h3>Divisiones dentro de la categoría</h3>
         <p class="ayuda">Sirven para separar los platos con un título. Ejemplo: en Desayunos están “Desayunos paisas”, “Huevos al gusto” y “Omelette”. Si no las necesitas, deja una sola sin título.</p>
         ${s.grupos.map((g, gj) => `
@@ -637,7 +787,7 @@
         ${campo("Precio diferente (opcional)", path + ".precio", "dinero", { ph: "", ayuda: `Déjalo vacío para usar el precio del grupo (${pesos(g.precio)}).` })}
       </div>
       <div class="bloque">
-        ${interruptor("Hay hoy", "Apágalo si se acabó.", path + ".disponible", true)}
+        ${interruptoresHay(path)}
         ${interruptor("Mostrar en la página", "Apágalo para esconderla sin borrarla.", path + ".visible", true)}
       </div>
       <div class="bloque">${orden(arr, i, obtener(arr).length, "Posición en la lista")}</div>
@@ -751,6 +901,147 @@
     };
   }
 
+  /* ---------- Aviso (plato del día, promoción) ---------- */
+  function hojaAnuncio(path) {
+    const a = obtener(path);
+    const nombres = [];
+    data.menu.forEach(s => s.grupos.forEach(g => g.platos.forEach(p => { if (p.nombre) nombres.push(p.nombre); })));
+    const hoy = SS.hoy();
+    return {
+      titulo: a.titulo || "Nuevo aviso",
+      html: `
+      <div class="bloque">
+        ${campo("Título", path + ".titulo", "texto", { ph: "Ej. Plato del día", lista: "titulosAviso", max: 40 })}
+        ${campo("Texto", path + ".texto", "area", { filas: 2, ph: "Ej. Sancocho de gallina con arroz y aguacate · $18.000" })}
+        <label class="campo"><span class="campo__label">Al tocarlo, abrir este plato (opcional)</span>
+          <select data-bind="${esc(path)}.plato" data-tipo="texto"><option value="">— Ninguno —</option>${nombres.map(n => `<option ${a.plato === n ? "selected" : ""}>${esc(n)}</option>`).join("")}</select>
+          <span class="ayuda">Así el cliente lo puede pedir de una vez.</span></label>
+        ${sedes().length > 1 ? `<label class="campo"><span class="campo__label">¿En qué sede?</span>
+          <select data-bind="${esc(path)}.sede" data-tipo="texto"><option value="">Todas las sedes</option>${sedes().map(x => `<option value="${esc(x.id)}" ${a.sede === x.id ? "selected" : ""}>Solo ${esc(x.nombre)}</option>`).join("")}</select></label>` : ""}
+      </div>
+      <div class="bloque">
+        <h3>¿Cuándo se ve? <small>Déjalo vacío para que se vea siempre</small></h3>
+        <div class="fila2">
+          <label class="campo"><span class="campo__label">Desde</span><input type="date" data-bind="${esc(path)}.desde" data-tipo="texto" value="${esc(a.desde || "")}"></label>
+          <label class="campo"><span class="campo__label">Hasta</span><input type="date" data-bind="${esc(path)}.hasta" data-tipo="texto" value="${esc(a.hasta || "")}"></label>
+        </div>
+        <div class="acciones-fila">
+          <button type="button" class="boton boton--suave boton--chico" data-act="avisoFechas" data-rango="hoy">Solo hoy</button>
+          <button type="button" class="boton boton--suave boton--chico" data-act="avisoFechas" data-rango="semana">Esta semana</button>
+          <button type="button" class="boton boton--suave boton--chico" data-act="avisoFechas" data-rango="siempre">Siempre</button>
+        </div>
+        ${a.hasta && a.hasta < hoy ? `<p class="ayuda ayuda--alerta">Este aviso ya pasó (terminó el ${fechaCorta(a.hasta)}): no se ve en la página.</p>` : ""}
+      </div>
+      <div class="bloque">${interruptor("Mostrar en la página", "Apágalo para esconderlo sin borrarlo.", path + ".visible", true)}</div>
+      <div class="bloque bloque--peligro"><button type="button" class="boton boton--peligro boton--grande" data-act="borrarActual" data-que="este aviso">Eliminar aviso</button></div>
+      <datalist id="titulosAviso">${TITULOS_AVISO.map(e => `<option value="${esc(e)}">`).join("")}</datalist>`
+    };
+  }
+
+  /* ---------- Cambiar precios de varios platos ---------- */
+  let bloque = { cat: "todas", dir: "subir", tipo: "pesos", valor: 0, redondeo: 500 };
+  function preciosAfectados() {
+    const r = [];
+    const nuevo = antes => {
+      const v = Number(bloque.valor) || 0, signo = bloque.dir === "subir" ? 1 : -1;
+      let n = bloque.tipo === "pesos" ? antes + signo * v : antes * (1 + signo * v / 100);
+      if (bloque.tipo !== "pesos") n = Math.round(n / bloque.redondeo) * bloque.redondeo;
+      return Math.max(0, Math.round(n));
+    };
+    const listas = new Set();
+    if (bloque.cat !== "bebidas") {
+      data.menu.forEach((s, si) => {
+        if (bloque.cat !== "todas" && Number(bloque.cat) !== si) return;
+        s.grupos.forEach(g => g.platos.forEach(p => {
+          if (p.precio != null) r.push({ texto: p.nombre, antes: p.precio, despues: nuevo(p.precio), poner: n => { p.precio = n; } });
+          (p.opciones || []).forEach(id => {
+            const o = opcionReal(id);
+            if (!o || listas.has(id)) return;
+            listas.add(id);
+            (o.valores || []).forEach(v => { if (v.precio != null) r.push({ texto: `${o.nombre}: ${v.nombre}`, antes: v.precio, despues: nuevo(v.precio), poner: n => { v.precio = n; } }); });
+          });
+        }));
+      });
+    }
+    if (bloque.cat === "todas" || bloque.cat === "bebidas") {
+      data.bebidas.forEach(g => {
+        if (g.precio != null) r.push({ texto: `${g.titulo} (cada una)`, antes: g.precio, despues: nuevo(g.precio), poner: n => { g.precio = n; } });
+        g.items.forEach(b => { if (b.precio != null) r.push({ texto: b.nombre, antes: b.precio, despues: nuevo(b.precio), poner: n => { b.precio = n; } }); });
+      });
+    }
+    return r;
+  }
+  function previaPrecios() {
+    const r = preciosAfectados();
+    if (!(Number(bloque.valor) > 0)) return `<p class="ayuda">Escribe cuánto quieres ${bloque.dir} para ver cómo quedan los precios.</p>`;
+    const malos = r.filter(x => !(x.despues > 0));
+    return `<p class="campo__label">Así quedan (${r.length} precios)</p>
+      <ul class="cambios">${r.map(x => `<li><span>${esc(x.texto)}</span><s>${pesos(x.antes)}</s><b>${pesos(x.despues)}</b></li>`).join("")}</ul>
+      ${malos.length ? `<p class="ayuda ayuda--alerta">${malos.length} precio(s) quedarían en cero. Baja menos.</p>` : ""}`;
+  }
+  function hojaPrecios() {
+    return {
+      titulo: "Cambiar precios",
+      html: `
+      <div class="bloque">
+        <p class="ayuda">Sube o baja varios precios a la vez. Antes de aplicar ves cómo queda cada uno, y después igual tienes que tocar “Publicar”.</p>
+        <label class="campo"><span class="campo__label">¿Qué precios?</span>
+          <select data-bloque="cat">
+            <option value="todas" ${bloque.cat === "todas" ? "selected" : ""}>Todo el menú (platos y bebidas)</option>
+            ${data.menu.map((s, si) => `<option value="${si}" ${bloque.cat === String(si) ? "selected" : ""}>${esc(s.titulo)}</option>`).join("")}
+            <option value="bebidas" ${bloque.cat === "bebidas" ? "selected" : ""}>Bebidas</option>
+          </select></label>
+        <div class="escoge">
+          <label class="escoge__op"><input type="radio" name="dir" data-bloque="dir" value="subir" ${bloque.dir === "subir" ? "checked" : ""}><span><b>Subir</b></span></label>
+          <label class="escoge__op"><input type="radio" name="dir" data-bloque="dir" value="bajar" ${bloque.dir === "bajar" ? "checked" : ""}><span><b>Bajar</b></span></label>
+        </div>
+        <div class="fila2">
+          <label class="campo"><span class="campo__label">¿Cuánto?</span><input data-bloque="valor" inputmode="numeric" value="${bloque.valor ? esc(Number(bloque.valor).toLocaleString("es-CO")) : ""}" placeholder="Ej. 2.000"></label>
+          <label class="campo"><span class="campo__label">En</span>
+            <select data-bloque="tipo"><option value="pesos" ${bloque.tipo === "pesos" ? "selected" : ""}>Pesos ($)</option><option value="porc" ${bloque.tipo === "porc" ? "selected" : ""}>Porcentaje (%)</option></select></label>
+        </div>
+        ${bloque.tipo === "porc" ? `<label class="campo"><span class="campo__label">Redondear a</span>
+          <select data-bloque="redondeo">${[100, 500, 1000].map(n => `<option value="${n}" ${bloque.redondeo === n ? "selected" : ""}>${pesos(n)}</option>`).join("")}</select></label>` : ""}
+      </div>
+      <div class="bloque" id="previaPrecios">${previaPrecios()}</div>
+      <div class="bloque"><button type="button" class="boton boton--primario boton--grande" data-act="aplicarPrecios">Aplicar estos precios</button></div>`
+    };
+  }
+
+  /* ---------- Historial de cambios ---------- */
+  let historial = null;
+  async function cargarHistorial() {
+    historial = { cargando: true };
+    if (local) { historial = { error: "En el modo de prueba no hay historial." }; }
+    else {
+      try {
+        const l = await gh(`/commits?path=${encodeURIComponent(RUTA_JSON)}&sha=${REPO.branch}&per_page=40`);
+        historial = { lista: l.map(c => ({ sha: c.sha, msg: c.commit.message.split("\n")[0], fecha: c.commit.author?.date || c.commit.committer?.date })) };
+      } catch (e) { historial = { error: e.message }; }
+    }
+    if (hoja?.tipo === "historial") renderHoja();
+  }
+  function hojaHistorial() {
+    if (!historial) cargarHistorial();
+    const h = historial || { cargando: true };
+    return {
+      titulo: "Historial de cambios",
+      html: `
+      <div class="bloque">
+        <p class="ayuda">Cada vez que alguien publica queda guardado aquí. Si algo salió mal, toca <b>Volver a esta</b> en una versión anterior: se carga como borrador, la revisas y la publicas.</p>
+      </div>
+      ${h.cargando ? `<p class="vacio">Cargando…</p>` : h.error ? `<p class="vacio">${esc(h.error)}</p>` : `
+      <div class="bloque versiones">${h.lista.map((v, i) => `
+        <div class="version ${i === 0 ? "version--actual" : ""}">
+          <div class="version__texto"><b>${esc(v.msg)}</b><small>${esc(fechaHora(v.fecha))}${i === 0 ? " · <em>Es la que se ve ahora</em>" : ""}</small></div>
+          <div class="version__acciones">
+            <button type="button" class="boton boton--suave boton--chico" data-act="verVersion" data-sha="${esc(v.sha)}">Ver</button>
+            ${i ? `<button type="button" class="boton boton--suave boton--chico" data-act="volverVersion" data-sha="${esc(v.sha)}" data-fecha="${esc(fechaHora(v.fecha))}">Volver a esta</button>` : ""}
+          </div>
+        </div>`).join("")}</div>`}`
+    };
+  }
+
   const formClave = (extra = "") => `
     <label class="campo"><span class="campo__label">Contraseña</span><input name="clave" type="password" required minlength="10" autocomplete="new-password"></label>
     <label class="campo"><span class="campo__label">Repite la contraseña</span><input name="clave2" type="password" required minlength="10" autocomplete="new-password"></label>
@@ -783,7 +1074,7 @@
     </form>`
   });
 
-  const HOJAS = { plato: hojaPlato, lista: hojaLista, elegirLista: hojaElegirLista, categoria: hojaCategoria, grupoBebida: hojaGrupoBebida, bebida: hojaBebida, hotel: hojaHotel, personaNueva: hojaPersonaNueva, miClave: hojaMiClave, claveGithub: hojaClaveGithub };
+  const HOJAS = { anuncio: hojaAnuncio, precios: hojaPrecios, historial: hojaHistorial, plato: hojaPlato, lista: hojaLista, elegirLista: hojaElegirLista, categoria: hojaCategoria, grupoBebida: hojaGrupoBebida, bebida: hojaBebida, hotel: hojaHotel, personaNueva: hojaPersonaNueva, miClave: hojaMiClave, claveGithub: hojaClaveGithub };
 
   function abrirHoja(tipo, path, sub = false) {
     hoja = { tipo, path, atras: sub ? hoja : null };
@@ -792,7 +1083,8 @@
     if (!dlg.open) dlg.showModal();
     document.body.classList.add("con-hoja");
     $("#hojaCuerpo").scrollTop = 0;
-    $("#hojaListo").textContent = ["personaNueva", "miClave", "claveGithub"].includes(tipo) ? "Cerrar" : "Listo";
+    $("#hojaListo").textContent = ["personaNueva", "miClave", "claveGithub", "historial", "precios"].includes(tipo) ? "Cerrar" : "Listo";
+    if (tipo === "historial") { historial = null; renderHoja(); }
   }
   function renderHoja() {
     if (!hoja) return;
@@ -813,9 +1105,10 @@
   function alCerrarHoja() {
     document.body.classList.remove("con-hoja");
     while (hoja?.atras) hoja = hoja.atras;
-    if (hoja && ["plato", "bebida", "hotel"].includes(hoja.tipo)) {
+    if (hoja && ["plato", "bebida", "hotel", "anuncio"].includes(hoja.tipo)) {
       const it = obtener(hoja.path);
-      if (it && !String(it.nombre || "").trim()) { const { arr, i } = padre(hoja.path); obtener(arr).splice(i, 1); }
+      const vacio = hoja.tipo === "anuncio" ? !String(it?.titulo || "").trim() && !String(it?.texto || "").trim() : !String(it?.nombre || "").trim();
+      if (it && vacio) { const { arr, i } = padre(hoja.path); obtener(arr).splice(i, 1); }
     }
     hoja = null;
     renderVista();
@@ -828,7 +1121,7 @@
   const PLANTILLAS = {
     grupo: () => ({ subtitulo: "", platos: [] }),
     valor: () => ({ nombre: "" }),
-    sede: () => ({ nombre: "", direccion: "", telefono: "", whatsapp: "", mapa: "" }),
+    sede: () => ({ id: "sede-" + Date.now().toString(36), nombre: "", direccion: "", telefono: "", whatsapp: "", mapa: "", horas: structuredClone(sedes()[0]?.horas || { semana: [null, null, null, null, null, null, null], festivos: null }) }),
     horario: () => ({ dias: "", horas: "" }),
     domicilio: () => ({ sede: "", zonas: "", costo: "" }),
     dato: () => ({ titulo: "", texto: "" })
@@ -865,15 +1158,70 @@
         break;
       }
       case "hay": {
-        const it = obtener(path);
-        poner(`${path}.disponible`, it.disponible === false ? undefined : false);
+        const it = obtener(path), sid = b.dataset.sede;
+        cambiarAgotado(it, sid, !SS.agotadoEn(it, sid));
         break;
       }
       case "todoHay": {
-        if (!confirm("¿Poner todo como disponible otra vez?")) return;
-        data.menu.forEach(s => s.grupos.forEach(g => g.platos.forEach(p => delete p.disponible)));
-        data.bebidas.forEach(g => g.items.forEach(x => delete x.disponible));
+        const sid = b.dataset.sede;
+        if (!confirm(`¿Poner todo como disponible otra vez en ${corto(sedes().find(x => x.id === sid)?.nombre)}?`)) return;
+        data.menu.forEach(s => s.grupos.forEach(g => g.platos.forEach(p => cambiarAgotado(p, sid, false))));
+        data.bebidas.forEach(g => g.items.forEach(x => cambiarAgotado(x, sid, false)));
         break;
+      }
+      case "copiarHorario": {
+        const desde = sedes()[i];
+        if (!confirm(`¿Poner el horario de ${desde.nombre} en las demás sedes?`)) return;
+        sedes().forEach((x, k) => { if (k !== i) x.horas = structuredClone(desde.horas); });
+        aviso("Horario copiado.", "ok");
+        break;
+      }
+      case "nuevoAnuncio": {
+        (data.anuncios ||= []).push({ titulo: "Plato del día", texto: "", desde: SS.hoy(), hasta: SS.hoy() });
+        marcarCambio(); abrirHoja("anuncio", `anuncios.${data.anuncios.length - 1}`);
+        setTimeout(() => $('#hojaCuerpo textarea')?.focus(), 50);
+        return;
+      }
+      case "avisoFechas": {
+        const a = obtener(hoja.path), hoy = SS.hoy();
+        if (b.dataset.rango === "hoy") { a.desde = hoy; a.hasta = hoy; }
+        else if (b.dataset.rango === "semana") {
+          const dia = SS.ahora().dia, faltan = dia === 0 ? 0 : 7 - dia;
+          a.desde = hoy; a.hasta = new Date(Date.parse(hoy + "T12:00:00Z") + faltan * 864e5).toISOString().slice(0, 10);
+        } else { delete a.desde; delete a.hasta; }
+        break;
+      }
+      case "aplicarPrecios": {
+        const r = preciosAfectados();
+        if (!(Number(bloque.valor) > 0) || !r.length) { aviso("Escribe cuánto quieres cambiar.", "error"); return; }
+        if (r.some(x => !(x.despues > 0))) { aviso("Algunos precios quedarían en cero. Baja menos.", "error"); return; }
+        if (!confirm(`¿Cambiar ${r.length} precios?`)) return;
+        r.forEach(x => x.poner(x.despues));
+        bloque.valor = 0;
+        marcarCambio(); cerrarHoja();
+        aviso(`${r.length} precios cambiados. Revisa y toca “Publicar”.`, "ok", 5000);
+        return;
+      }
+      case "verVersion": {
+        const w = window.open("about:blank", "_blank");
+        try {
+          const f = await gh(`${rutaApi(RUTA_JSON)}?ref=${b.dataset.sha}`);
+          localStorage.setItem(CLAVE_BORRADOR, dec.decode(deB64(f.content)));
+          if (w) w.location.href = "../?vista=borrador"; else location.href = "../?vista=borrador";
+        } catch (e) { w?.close(); aviso(e.message, "error"); }
+        return;
+      }
+      case "volverVersion": {
+        if (!confirm(`¿Volver a la versión de ${b.dataset.fecha}?\n\nSe carga como borrador: la revisas y tocas “Publicar” para que quede en la página.${sucio ? "\n\nOjo: se pierden los cambios que no has publicado." : ""}`)) return;
+        try {
+          const f = await gh(`${rutaApi(RUTA_JSON)}?ref=${b.dataset.sha}`);
+          data = JSON.parse(dec.decode(deB64(f.content)));
+          prepararDatos();
+          hoja = null; cerrarHoja();
+          marcarCambio(true); irA("platos");
+          aviso("Versión cargada. Revísala y toca “Publicar”.", "ok", 6000);
+        } catch (e) { aviso(e.message, "error"); }
+        return;
       }
       case "nuevoPlato": {
         obtener(path).push({ nombre: "", descripcion: "", precio: null });
@@ -1018,6 +1366,10 @@
       z.addEventListener("input", e => {
         const el = e.target;
         if (el.matches("[data-buscar]")) { busqueda = el.value; renderVista(); return; }
+        if (el.matches('[data-bloque="valor"]')) {
+          bloque.valor = Number(el.value.replace(/\D/g, "")) || 0;
+          $("#previaPrecios").innerHTML = previaPrecios(); return;
+        }
         if (el.matches("[data-monto]")) {
           const vp = el.dataset.monto; const v = obtener(vp);
           const n = Number(el.value.replace(/\D/g, "")) || 0;
@@ -1037,6 +1389,42 @@
       z.addEventListener("change", e => {
         const el = e.target;
         if (el.matches("[data-subir]")) { subirFotos(el); return; }
+        if (el.matches("[data-hay]")) {
+          cambiarAgotado(obtener(el.dataset.hay), el.dataset.sede, !el.checked);
+          marcarCambio(); return;
+        }
+        if (el.matches("[data-icono]")) {
+          const sel = $$(`[data-icono]`, el.closest(".marcas")).filter(x => x.checked).map(x => x.value);
+          poner(el.dataset.icono + ".iconos", sel.length ? sel : undefined);
+          marcarCambio(); return;
+        }
+        if (el.matches("[data-abre]")) {
+          const pth = el.dataset.abre;
+          if (el.checked) {
+            const sem = obtener(pth.replace(/\.(semana\.\d|festivos)$/, ".semana")) || [];
+            const ref = sem.find(Boolean) || { abre: "08:00", cierra: "17:00" };
+            poner(pth, { abre: ref.abre, cierra: ref.cierra });
+          } else poner(pth, null);
+          marcarCambio(); refrescar(); return;
+        }
+        if (el.matches("[data-cat-horario]")) {
+          poner(el.dataset.catHorario + ".horario", el.checked ? { desde: "06:00", hasta: "11:00" } : undefined);
+          marcarCambio(); renderHoja(); return;
+        }
+        if (el.matches("[data-cat-dia]")) {
+          const sel = $$(`[data-cat-dia]`, el.closest(".marcas")).filter(x => x.checked).map(x => Number(x.value));
+          const hz = obtener(el.dataset.catDia + ".horario");
+          if (sel.length === 7 || !sel.length) delete hz.dias; else hz.dias = sel.sort((a, b2) => ORDEN_DIAS.indexOf(a) - ORDEN_DIAS.indexOf(b2));
+          if (!sel.length) { aviso("Deja al menos un día marcado.", "error"); renderHoja(); }
+          marcarCambio(); return;
+        }
+        if (el.matches("[data-hora]")) { poner(el.dataset.hora, el.value || undefined); marcarCambio(); return; }
+        if (el.matches("[data-bloque]")) {
+          const k = el.dataset.bloque;
+          if (k === "valor") return;
+          bloque[k] = k === "redondeo" ? Number(el.value) : el.value;
+          renderHoja(); return;
+        }
         if (el.matches("[data-varias]")) {
           poner(el.dataset.varias + ".multiple", el.value === "si" ? true : undefined);
           marcarCambio(); renderHoja(); return;
@@ -1063,7 +1451,7 @@
       /* Precios con puntos de miles al salir del campo */
       z.addEventListener("focusout", e => {
         const el = e.target;
-        if (el.matches?.("[data-monto], [data-tipo=dinero], [data-tipo=precio]")) {
+        if (el.matches?.('[data-monto], [data-tipo=dinero], [data-tipo=precio], [data-bloque="valor"]')) {
           const d = el.value.replace(/\D/g, ""); el.value = d ? Number(d).toLocaleString("es-CO") : "";
         }
       });
@@ -1086,10 +1474,21 @@
         const i = ver.previousElementSibling; i.type = i.type === "password" ? "text" : "password";
         ver.textContent = i.type === "password" ? "Ver" : "Ocultar"; return;
       }
+      const sp = t.closest("[data-sede-panel]"); if (sp) {
+        sedePanel = sp.dataset.sedePanel;
+        try { localStorage.setItem("santasazon-panel-sede", sedePanel); } catch { /* */ }
+        renderVista(); return;
+      }
       const ir = t.closest("[data-ir]"); if (ir) mostrar(ir.dataset.ir);
     });
     $("#hoja").addEventListener("close", alCerrarHoja);
     $("#btnPublicar").addEventListener("click", publicar);
+    $("#btnVista").addEventListener("click", () => {
+      const limpio = limpiar(structuredClone(data)); podarComunes(limpio);
+      try { localStorage.setItem(CLAVE_BORRADOR, JSON.stringify(limpio)); }
+      catch { aviso("No se pudo preparar la vista previa.", "error"); return; }
+      window.open("../?vista=borrador", "_blank");
+    });
     $("#btnDescartar").addEventListener("click", async () => {
       if (!confirm("¿Deshacer todos los cambios que no has publicado?")) return;
       try { await cargarDatos(); aviso("Cambios deshechos."); } catch (e) { aviso(e.message, "error"); }
@@ -1139,12 +1538,80 @@
       if (!wa.test(s.whatsapp || "")) err.push(`Sede ${s.nombre || ""}: el WhatsApp debe ser 57 seguido del número, sin espacios (ej. 573001234567).`);
       if (!url(s.mapa)) err.push(`Sede ${s.nombre || ""}: el enlace de Google Maps debe empezar por https://`);
     });
+    const ids = new Set();
+    (d.negocio.sedes || []).forEach(x => {
+      if (ids.has(x.id)) err.push(`Hay dos sedes con el mismo código (${x.id}).`); ids.add(x.id);
+      const dias = [...(x.horas?.semana || []).map((v, k) => [SS.DIAS[k], v]), ["Festivos", x.horas?.festivos]];
+      dias.forEach(([n, v]) => {
+        if (!v) return;
+        if (!v.abre || !v.cierra) err.push(`Horario de ${x.nombre}: falta la hora del ${n.toLowerCase()}.`);
+        else if (SS.aMin(v.abre) >= SS.aMin(v.cierra)) err.push(`Horario de ${x.nombre}: el ${n.toLowerCase()} cierra antes de abrir.`);
+      });
+    });
+    d.menu.forEach(s => {
+      const h = s.horario; if (!h) return;
+      if (!h.desde || !h.hasta) err.push(`${s.titulo}: falta la hora de “Solo se pide en ciertas horas”.`);
+      else if (SS.aMin(h.desde) >= SS.aMin(h.hasta)) err.push(`${s.titulo}: la hora “Hasta” debe ser después de “Desde”.`);
+    });
+    (d.anuncios || []).forEach(a => {
+      if (a.desde && a.hasta && a.desde > a.hasta) err.push(`Aviso “${a.titulo || a.texto}”: la fecha “Hasta” es antes de “Desde”.`);
+    });
     (d.hoteles || []).forEach(h => {
       if (h.whatsapp && !wa.test(h.whatsapp)) err.push(`${h.nombre}: el WhatsApp debe ser 57 seguido del número, sin espacios.`);
       if (!url(h.mapa) || !url(h.web)) err.push(`${h.nombre}: los enlaces deben empezar por https://`);
     });
     return err;
   }
+  /* Los agotados de días anteriores ya no sirven: se borran al publicar */
+  function podarAgotados(d) {
+    const hoy = SS.hoy();
+    const podar = it => {
+      if (!it?.agotadoHoy) return;
+      Object.keys(it.agotadoHoy).forEach(k => { if (it.agotadoHoy[k] < hoy) delete it.agotadoHoy[k]; });
+      if (!Object.keys(it.agotadoHoy).length) delete it.agotadoHoy;
+    };
+    d.menu.forEach(s => s.grupos.forEach(g => g.platos.forEach(podar)));
+    d.bebidas.forEach(g => g.items.forEach(podar));
+  }
+  /* Resumen corto de lo que cambió, para el historial (ej. "Precio de Festín Paisa, agotados") */
+  function resumenCambios(a, d) {
+    if (!a) return "";
+    const J = x => JSON.stringify(x ?? null);
+    const sinAg = ({ agotadoHoy, disponible, ...r }) => r;
+    const sinOp = ({ opciones, ...r }) => r;
+    /* Las opciones se comparan ya resueltas (así no cuenta pasar de opción propia a lista) */
+    const ops = (x, p) => (p.opciones || []).map(o => typeof o === "string" ? x.opcionesComunes?.[o] : o);
+    const platosDe = x => { const m = new Map(); (x.menu || []).forEach(s => (s.grupos || []).forEach(g => (g.platos || []).forEach(p => m.set(p.nombre, p)))); return m; };
+    const pa = platosDe(a), pd = platosDe(d);
+    const cosas = [], precios = []; let agot = false, opc = false;
+    pd.forEach((p, n) => {
+      const v = pa.get(n);
+      if (!v) { cosas.push(`nuevo plato ${n}`); return; }
+      if (J(v.agotadoHoy) !== J(p.agotadoHoy) || v.disponible !== p.disponible) agot = true;
+      if (J(ops(a, v)) !== J(ops(d, p))) opc = true;
+      if (v.precio !== p.precio) precios.push(n);
+      if (J(sinOp(sinAg({ ...v, precio: 0 }))) !== J(sinOp(sinAg({ ...p, precio: 0 })))) cosas.push(n);
+    });
+    if (precios.length > 2) cosas.unshift(`precios de ${precios.length} platos`);
+    else precios.reverse().forEach(n => cosas.unshift(`precio de ${n}`));
+    if (opc) cosas.push("opciones para escoger");
+    pa.forEach((_, n) => { if (!pd.has(n)) cosas.push(`quitó ${n}`); });
+    const bebidas = x => J((x.bebidas || []).map(g => ({ ...g, items: (g.items || []).map(sinAg) })));
+    const agBeb = x => J((x.bebidas || []).map(g => (g.items || []).map(b => [b.agotadoHoy, b.disponible])));
+    if (agBeb(a) !== agBeb(d)) agot = true;
+    if (bebidas(a) !== bebidas(d)) cosas.push("bebidas");
+    const cats = x => J((x.menu || []).map(s => ({ ...s, grupos: (s.grupos || []).map(g => ({ ...g, platos: (g.platos || []).map(p => p.nombre) })) })));
+    if (cats(a) !== cats(d)) cosas.push("categorías y orden");
+    if (J(a.negocio) !== J(d.negocio)) cosas.push("datos del restaurante");
+    if (J(a.hoteles) !== J(d.hoteles)) cosas.push("hoteles");
+    if (agot) cosas.unshift("agotados");
+    if (J(a.anuncios || []) !== J(d.anuncios || [])) cosas.unshift("avisos");
+    const u = [...new Set(cosas)];
+    if (!u.length) return "";
+    const t = u.length > 3 ? `${u.slice(0, 3).join(", ")} y ${u.length - 3} más` : u.join(", ");
+    return t[0].toUpperCase() + t.slice(1);
+  }
+
   /* Quita opciones compartidas que ya ningún plato usa */
   function podarComunes(d) {
     const usadas = new Set();
@@ -1156,22 +1623,28 @@
     if ($("#hoja").open) cerrarHoja();
     const limpio = limpiar(structuredClone(data));
     podarComunes(limpio);
+    podarAgotados(limpio);
     const errores = revisar(limpio);
     if (errores.length) { alert("Antes de publicar, revisa esto:\n\n• " + [...new Set(errores)].slice(0, 10).join("\n• ")); return; }
     const btn = $("#btnPublicar");
     btn.disabled = true; btn.textContent = "Publicando…";
     try {
       const texto = JSON.stringify(limpio, null, 2) + "\n";
+      let antes = null; try { antes = JSON.parse(original); } catch { /* */ }
+      const quien = sesion.nombre || sesion.usuario;
+      const resumen = resumenCambios(antes, limpio);
+      const mensaje = (resumen ? `${resumen} (por ${quien})` : `Menú actualizado por ${quien}`).slice(0, 150);
       if (local) {
+        window.__ultimoMensaje = mensaje;
         console.info("[modo de prueba] menu.json que se publicaría:", limpio);
         window.__ultimoPublicado = texto;
         aviso("Modo de prueba: no se publicó nada de verdad.", "ok", 5000);
       } else {
-        const r = await escribirArchivo(RUTA_JSON, aB64(enc.encode(texto)), `Menú actualizado por ${sesion.nombre || sesion.usuario}`, sha);
+        const r = await escribirArchivo(RUTA_JSON, aB64(enc.encode(texto)), mensaje, sha);
         sha = r.content.sha;
         aviso("¡Publicado! En 1 o 2 minutos se ve en la página.", "ok", 6000);
       }
-      data = limpio;
+      data = limpio; original = texto;
       marcarCambio(false); renderVista();
     } catch (e) {
       if (e.status === 409 || e.status === 422) alert("Otra persona publicó cambios mientras tú editabas.\n\nToca “Deshacer” para traer la versión más nueva y vuelve a hacer tus cambios.");
@@ -1190,16 +1663,30 @@
     window.scrollTo(0, 0);
   }
 
+  /* Completa lo que falte (datos viejos o versiones anteriores del historial) */
+  function prepararDatos() {
+    data.menu ||= []; data.bebidas ||= []; data.negocio ||= {}; data.hoteles ||= []; data.opcionesComunes ||= {}; data.anuncios ||= [];
+    let ref = []; try { ref = JSON.parse(original).negocio?.sedes || []; } catch { /* */ }
+    const vacio = () => ({ semana: [null, null, null, null, null, null, null], festivos: null });
+    (data.negocio.sedes ||= []).forEach((x, i) => {
+      const igual = ref.find(r => r.nombre === x.nombre) || ref[i];
+      x.id ||= igual?.id || slug(x.nombre) || "sede-" + i;
+      x.horas ||= structuredClone(igual?.horas || vacio());
+    });
+    delete data.negocio.horario;
+    unificarListas();
+  }
+
   async function cargarDatos() {
     if (local) {
       const r = await fetch(`../${RUTA_JSON}?t=${Date.now()}`, { cache: "no-store" });
-      data = await r.json(); sha = null;
+      original = await r.text(); sha = null;
     } else {
       const f = await leerArchivo(RUTA_JSON);
-      data = JSON.parse(dec.decode(deB64(f.content))); sha = f.sha;
+      original = dec.decode(deB64(f.content)); sha = f.sha;
     }
-    data.menu ||= []; data.bebidas ||= []; data.negocio ||= {}; data.hoteles ||= []; data.opcionesComunes ||= {};
-    unificarListas();
+    data = JSON.parse(original);
+    prepararDatos();
     $("#nombreUsuario").textContent = sesion.nombre || sesion.usuario;
     marcarCambio(false);
     mostrar("app");

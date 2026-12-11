@@ -67,16 +67,26 @@ PANEL DE ADMINISTRACIÓN (la forma fácil de cambiar el menú)
   sin una contraseña correcta no sirve para nada.
 
   Pestañas:
-    Platos       precios, fotos, descripción, opciones (papa, huevos…), categorías
-    Agotados     marcar rápido lo que se acabó hoy
+    Platos       avisos (plato del día, promociones), precios, fotos, descripción,
+                 íconos, lo que escoge el cliente, categorías y su horario
+                 (ej. desayunos de 6 a 11), "Cambiar precios de varios platos"
+    Agotados     marcar lo que se acabó hoy EN CADA SEDE. Al otro día vuelve
+                 a estar disponible solo.
     Bebidas      grupos, precios y bebidas
-    Restaurante  sedes, WhatsApp, horarios, domicilios, eventos
+    Restaurante  sedes, WhatsApp, horario de cada sede (día por día y festivos),
+                 domicilios, eventos
     Hoteles      hoteles aliados y sus fotos
-    (tu nombre)  dar o quitar acceso a otras personas, cambiar contraseña,
-                 cambiar la clave de GitHub cuando venza
+    (tu nombre)  historial de cambios (y volver a una versión anterior),
+                 dar o quitar acceso, cambiar contraseña, cambiar la clave de GitHub
 
   Los cambios quedan en borrador hasta tocar "Publicar". Salen en la página en 1 o 2 minutos.
-  Las fotos se achican solas antes de subirse.
+  Con el botón "Ver" (el ojo) se ve cómo queda la página antes de publicar.
+  Al subir una foto se puede encuadrar (mover y acercar) antes de subirla.
+
+SEDES EN LA PÁGINA
+  El cliente escoge su sede arriba del menú (queda guardada). Ve "Abierto / Cerrado",
+  los agotados de esa sede y los avisos de esa sede. Un enlace con ?sede=abejorral
+  o ?sede=itagui abre la página con la sede ya escogida (sirve para los QR).
 
 VARIAS FOTOS DE UN PLATO
   Desde el panel: abre el plato → "Más fotos". La tarjeta muestra el número de fotos.

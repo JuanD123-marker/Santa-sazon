@@ -22,7 +22,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Manrope:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="css/styles.css?v=8">
+  <link rel="stylesheet" href="css/styles.css?v=10">
 </head>
 <body>
 
@@ -59,7 +59,7 @@
       <ul class="hero__facts">
         <li><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg> Abejorral · Itagüí</li>
         <li><svg class="icon" aria-hidden="true"><use href="#i-moto"/></svg> Domicilios cercanos</li>
-        <li><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg> Abierto todos los días</li>
+        <li><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg> <span id="heroHorario">Abierto todos los días</span></li>
       </ul>
     </div>
     <svg class="wave" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40c240 40 480 40 720 0s480-40 720 0v40H0z"/></svg>
@@ -73,6 +73,8 @@
         <input id="buscar" type="search" placeholder="Buscar un plato… (ej. trucha, pechuga, desayuno)" autocomplete="off" aria-label="Buscar un plato">
       </div>
       <p class="search__empty" id="sinResultados" hidden>No encontramos platos con esa búsqueda.</p>
+      <div class="sedebar" id="sedeBar" hidden></div>
+      <div class="promos" id="anuncios" hidden></div>
     </div>
     <div id="secciones"></div>
   </main>
@@ -184,6 +186,7 @@
     <div class="sheet__body">
       <h3 id="detalleTitulo"></h3>
       <p id="detalleDesc"></p>
+      <p class="dish__icons" id="detalleIconos"></p>
       <div id="detalleOpciones"></div>
       <div class="sheet__footer">
         <strong id="detallePrecio" class="price"></strong>
@@ -246,6 +249,7 @@
         <fieldset class="options">
           <legend>Sede</legend>
           <div class="options__list" id="carritoSedes"></div>
+          <p class="cart-closed" id="carritoCerrado" hidden></p>
         </fieldset>
 
         <label class="field"><span>Nombre</span><input name="nombre" required autocomplete="name" maxlength="60"></label>
@@ -282,6 +286,7 @@
     <symbol id="i-insta" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="17.5" cy="6.5" r="1.2" fill="currentColor"/></symbol>
   </svg>
 
-  <script src="js/app.js?v=8" defer></script>
+  <script src="js/comun.js?v=10" defer></script>
+  <script src="js/app.js?v=10" defer></script>
 </body>
 </html>

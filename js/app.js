@@ -7,7 +7,12 @@
   "use strict";
 
   /* Datos del menú (se cargan de data/menu.json) */
-  let MENU = [], BEBIDAS = [], NEGOCIO = {}, HOTELES = [];
+  let MENU = [], BEBIDAS = [], NEGOCIO = {}, HOTELES = [], ANUNCIOS = [];
+  const SS = window.SS;
+  const CLAVE_SEDE = "santasazon-sede";
+  const BORRADOR = new URLSearchParams(location.search).get("vista") === "borrador";
+  let SEDE = null; // id de la sede escogida (abejorral, itagui…)
+  const sedeActual = () => NEGOCIO.sedes?.find(s => s.id === SEDE) || null;
 
   const $ = (sel, ctx = document) => ctx.querySelector(sel);
   const $$ = (sel, ctx = document) => [...ctx.querySelectorAll(sel)];
@@ -28,6 +33,19 @@
 
   /* Un valor de opción puede ser texto o { nombre, precio } / { nombre, extra } */
   const valorNombre = v => typeof v === "string" ? v : v.nombre;
+
+  /* Íconos de los platos */
+  const ICONOS = { vegetariano: ["🌿", "Vegetariano"], picante: ["🌶️", "Picante"], compartir: ["👥", "Para compartir"], nuevo: ["✨", "Nuevo"] };
+  const iconos = p => (p.iconos || []).filter(k => ICONOS[k]).map(k => `<span class="icono-plato" title="${ICONOS[k][1]}"><span aria-hidden="true">${ICONOS[k][0]}</span> ${ICONOS[k][1]}</span>`).join("");
+
+  /* ¿Está agotado? Depende de la sede escogida. Sin sede: solo si se acabó en todas */
+  function estaAgotado(it) {
+    if (!it || typeof it !== "object") return false;
+    if (it.disponible === false) return true;
+    if (SEDE) return SS.agotadoEn(it, SEDE);
+    const sedes = NEGOCIO.sedes || [];
+    return sedes.length > 0 && sedes.every(s => SS.agotadoEn(it, s.id));
+  }
 
   /* Todas las fotos de un plato: la principal ("foto") + las extra ("fotos") */
   const fotosDe = p => [p.foto, ...(p.fotos || [])].filter(Boolean);
@@ -85,7 +103,9 @@
     const clases = ["dish"];
     if (p.destacado) clases.push("dish--featured");
     if (p.agotado) clases.push("dish--soldout");
+    if (p.fuera) clases.push("dish--later");
     const precio = p.agotado ? `<span class="price price--soon">Agotado por hoy</span>` : p.precio != null ? `<span class="price">${p.desde ? "<small>desde</small> " : ""}${pesos(p.precio)}</span>` : `<span class="price price--soon">${esc(p.precioTexto || "Próximamente")}</span>`;
+    const accion = p.precio == null || p.agotado ? "" : p.fuera ? `<span class="dish__later">${esc(p.fuera)}</span>` : `<span class="dish__add">+ Agregar</span>`;
     return `
       <article class="${clases.join(" ")}" data-idx="${idx}" tabindex="0" role="button" aria-label="Ver ${esc(p.nombre)}">
         <div class="dish__media">
@@ -96,15 +116,17 @@
         </div>
         <div class="dish__body">
           <h3 class="dish__name">${esc(p.nombre)}</h3>
+          ${p.iconos?.length ? `<p class="dish__icons">${iconos(p)}</p>` : ""}
           <p class="dish__desc">${esc(p.descripcion)}</p>
-          <div class="dish__footer">${precio}${p.precio != null && !p.agotado ? `<span class="dish__add">+ Agregar</span>` : ""}</div>
+          <div class="dish__footer">${precio}${accion}</div>
         </div>
       </article>`;
   }
 
   /* Precio mínimo si las opciones definen el precio (para mostrar "desde") */
-  function prepararPlato(p) {
-    if (p.disponible === false) p = { ...p, agotado: true };
+  function prepararPlato(p, sec) {
+    const hz = SS.categoriaDisponible(sec);
+    p = { ...p, agotado: estaAgotado(p), fuera: hz.ok ? "" : hz.texto };
     const opcPrecio = (p.opciones || []).find(o => !o.multiple && o.valores.some(v => typeof v === "object" && v.precio != null));
     if (opcPrecio) {
       const precios = opcPrecio.valores.map(v => v.precio).filter(n => n != null);
@@ -115,10 +137,17 @@
   }
 
   /* ---------- Secciones del menú ---------- */
+  /* Texto del horario de una categoría (ej. "Se pide de 6:00 a.m. a 11:00 a.m.") */
+  function textoHorarioCategoria(sec) {
+    if (!sec.horario) return "";
+    return SS.categoriaDisponible(sec, { dia: -1, minutos: -1 }).texto || "";
+  }
+
   function renderMenu() {
     const html = MENU.map(sec => {
+      const hz = SS.categoriaDisponible(sec);
       const grupos = sec.grupos.map(g => {
-        const items = g.platos.map(p => { platos.push({ ...prepararPlato(p), seccion: sec.id }); return tarjeta(platos[platos.length - 1], platos.length - 1); }).join("");
+        const items = g.platos.map(p => { platos.push({ ...prepararPlato(p, sec), seccion: sec.id }); return tarjeta(platos[platos.length - 1], platos.length - 1); }).join("");
         const cols = g.platos[0]?.destacado ? "grid grid--featured" : (g.platos.length >= 5 ? "grid grid--3" : "grid");
         return `
           <div class="group">
@@ -134,6 +163,7 @@
               <p class="section-head__kicker">${esc(sec.antetitulo)}</p>
               <h2 class="section-head__title">${esc(sec.titulo)}</h2>
               ${sec.nota ? `<p class="section-head__note">${esc(sec.nota)}</p>` : ""}
+              ${sec.horario ? `<p class="section-head__hours ${hz.ok ? "" : "is-closed"}"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>${esc(textoHorarioCategoria(sec))}${hz.ok ? "" : " · ahora no está disponible"}</p>` : ""}
               <div class="divider" aria-hidden="true"><span>✦</span></div>
             </header>
             ${grupos}
@@ -155,7 +185,7 @@
     $("#listaBebidas").innerHTML = BEBIDAS.map(g => {
       const items = g.items.map(it => {
         const nombre = typeof it === "string" ? it : it.nombre;
-        const agotado = typeof it === "object" && it.disponible === false;
+        const agotado = estaAgotado(it);
         const precio = typeof it === "object" && it.precio != null ? it.precio : g.precio;
         /* "prefijo" del grupo (ej. "Jugo de") para que el pedido diga "Jugo de mora" */
         const nombrePedido = g.prefijo && !/^limonada/i.test(nombre) ? `${g.prefijo} ${nombre.toLowerCase()}` : nombre;
@@ -172,26 +202,33 @@
   }
 
   /* ---------- Sedes, horario y domicilios ---------- */
+  /* Puntico verde/rojo con "Abierto · cierra a las…" */
+  const estadoHTML = (s, clase = "") => {
+    const e = SS.estadoSede(s);
+    return e ? `<span class="open-state ${e.abierta ? "is-open" : "is-closed"} ${clase}"><i aria-hidden="true"></i>${esc(e.texto)}</span>` : "";
+  };
   function renderSedes() {
+    const horas = s => SS.textoHorario(s);
     const sedes = NEGOCIO.sedes.map(s => `
       <article class="info-card">
         <h3>${esc(s.nombre)}</h3>
+        ${estadoHTML(s)}
         <p><svg class="icon"><use href="#i-pin"/></svg>${esc(s.direccion)}</p>
         <p>${esc(s.telefono)}</p>
+        ${horas(s).length ? `<ul class="hours">${horas(s).map(h => `<li><span>${esc(h.dias)}</span><strong>${esc(h.horas)}</strong></li>`).join("")}</ul>` : ""}
         <div class="info-card__actions">
           <a class="chip chip--solid" href="${waLink(s.whatsapp, NEGOCIO.mensajePedido)}" target="_blank" rel="noopener">WhatsApp</a>
           ${urlSegura(s.mapa) ? `<a class="chip" href="${esc(s.mapa)}" target="_blank" rel="noopener">Cómo llegar</a>` : ""}
         </div>
       </article>`).join("");
-    const horario = `
-      <article class="info-card">
-        <h3>Horario</h3>
-        <ul class="hours">${NEGOCIO.horario.map(h => `<li><span>${esc(h.dias)}</span><strong>${esc(h.horas)}</strong></li>`).join("")}</ul>
+    const redes = NEGOCIO.instagram ? `
+      <article class="info-card info-card--slim">
+        <h3>Síguenos</h3>
         <div class="info-card__actions">
           <a class="chip" href="https://instagram.com/${esc(NEGOCIO.instagram)}" target="_blank" rel="noopener"><svg class="icon"><use href="#i-insta"/></svg>@${esc(NEGOCIO.instagram)}</a>
         </div>
-      </article>`;
-    $("#infoSedes").innerHTML = sedes + horario;
+      </article>` : "";
+    $("#infoSedes").innerHTML = sedes + redes;
 
     $("#infoDomicilios").innerHTML = NEGOCIO.domicilios.map(d => `
       <article class="delivery-card">
@@ -273,10 +310,18 @@
         track.scrollTo({ left: Math.max(0, destino), behavior: "smooth" });
       }
     };
-    const obs = new IntersectionObserver(entradas => {
+    obsNav = new IntersectionObserver(entradas => {
       entradas.forEach(e => { if (e.isIntersecting) marcar(e.target.id); });
     }, { rootMargin: "-40% 0px -55% 0px" });
-    enlaces.forEach(([id]) => { const el = document.getElementById(id); if (el) obs.observe(el); });
+    idsNav = enlaces.map(([id]) => id);
+    observarNav();
+  }
+  let obsNav = null, idsNav = [];
+  /* Al volver a dibujar el menú (cambio de sede) hay que vigilar las secciones nuevas */
+  function observarNav() {
+    if (!obsNav) return;
+    obsNav.disconnect();
+    idsNav.forEach(id => { const el = document.getElementById(id); if (el) obsNav.observe(el); });
   }
 
   /* ---------- Buscador ---------- */
@@ -310,7 +355,7 @@
   function abrirSede(texto = NEGOCIO.mensajePedido, titulo = "¿A qué sede quieres escribir?") {
     $("#sedeTitulo").textContent = titulo;
     $("#sedeOpciones").innerHTML = NEGOCIO.sedes.map(s =>
-      `<a class="btn btn--gold btn--block" href="${waLink(s.whatsapp, texto)}" target="_blank" rel="noopener">${esc(s.nombre)}</a>`).join("");
+      `<a class="btn btn--gold btn--block sede-btn" href="${waLink(s.whatsapp, texto)}" target="_blank" rel="noopener"><span>${esc(s.nombre)}</span>${estadoHTML(s, "open-state--btn")}</a>`).join("");
     abrir($("#sede"));
   }
 
@@ -341,7 +386,7 @@
   /* Precio y texto de una selección, siempre con los datos ACTUALES del menú.
      Devuelve null si la selección ya no es válida (el menú cambió). */
   function calcular(p, sel = []) {
-    if (!p || p.precio == null || p.agotado) return null;
+    if (!p || p.precio == null || p.agotado || p.fuera) return null;
     let precio = p.precio;
     let extra = 0;
     const elegidas = [];
@@ -387,6 +432,7 @@
     media.innerHTML = fotos.length ? carrusel(fotos, p.nombre, RUTA_FOTOS) : "";
     $("#detalleTitulo").textContent = p.nombre;
     $("#detalleDesc").textContent = p.descripcion;
+    $("#detalleIconos").innerHTML = iconos(p);
 
     $("#detalleOpciones").innerHTML = (p.opciones || []).map((o, oi) => `
       <fieldset class="options">
@@ -399,10 +445,10 @@
         </div>
       </fieldset>`).join("");
 
-    const disponible = p.precio != null && !p.agotado;
+    const disponible = p.precio != null && !p.agotado && !p.fuera;
     $("#detalleCompra").hidden = !disponible;
     if (disponible) actualizarBotonDetalle();
-    else $("#detallePrecio").textContent = p.agotado ? "Agotado por hoy" : (p.precioTexto || "Próximamente");
+    else $("#detallePrecio").textContent = p.agotado ? "Agotado por hoy" : p.fuera ? p.fuera : (p.precioTexto || "Próximamente");
     abrir(dlg);
     dlg.scrollTop = 0;
     if (fotos.length) initCarrusel($(".carousel", media));
@@ -510,7 +556,7 @@
 
     /* Sedes en el formulario */
     $("#carritoSedes").innerHTML = NEGOCIO.sedes.map((s, i) =>
-      `<label class="opt"><input type="radio" name="sede" value="${i}" ${i === 0 ? "checked" : ""} required><span>${esc(s.nombre)}</span></label>`).join("");
+      `<label class="opt"><input type="radio" name="sede" value="${i}" ${(SEDE ? s.id === SEDE : i === 0) ? "checked" : ""} required><span>${esc(s.nombre)}</span></label>`).join("");
 
     /* Recordar los datos del cliente para la próxima vez */
     const CLAVE_DATOS = "santasazon-cliente-v1";
@@ -518,7 +564,7 @@
     try {
       const d = JSON.parse(localStorage.getItem(CLAVE_DATOS) || "{}");
       ["nombre", "direccion"].forEach(k => { if (d[k]) form.elements[k].value = d[k]; });
-      if (d.sede != null && form.elements.sede[d.sede]) form.elements.sede[d.sede].checked = true;
+      if (!SEDE && d.sede != null && form.elements.sede[d.sede]) form.elements.sede[d.sede].checked = true;
     } catch { /* sin datos */ }
 
     const actualizarEntrega = () => {
@@ -527,10 +573,13 @@
       form.elements.direccion.required = domicilio;
       $("#notaDomicilio").hidden = !domicilio;
     };
-    form.addEventListener("change", e => { if (e.target.name === "entrega") actualizarEntrega(); });
+    form.addEventListener("change", e => {
+      if (e.target.name === "entrega") actualizarEntrega();
+      if (e.target.name === "sede") { const s = NEGOCIO.sedes[Number(e.target.value)]; if (s?.id && s.id !== SEDE) escogerSede(s.id, false); avisoCerrado(); }
+    });
     actualizarEntrega();
 
-    $("#carritoBarra").addEventListener("click", () => abrir($("#carrito")));
+    $("#carritoBarra").addEventListener("click", () => { avisoCerrado(); abrir($("#carrito")); });
 
     $("#carritoLista").addEventListener("click", e => {
       const b = e.target.closest("button"); if (!b) return;
@@ -575,6 +624,68 @@
     pintarCarrito();
   }
 
+  /* Si la sede del pedido está cerrada, avisarlo en el carrito */
+  function avisoCerrado() {
+    const f = $("#carritoForm"), el = $("#carritoCerrado");
+    if (!f || !el) return;
+    const s = NEGOCIO.sedes[Number(f.elements.sede.value)];
+    const e = SS.estadoSede(s);
+    el.hidden = !e || e.abierta;
+    if (e && !e.abierta) el.textContent = `${s.nombre} está cerrada ahora (${e.texto.replace(/^Cerrado · /, "")}). Puedes enviar tu pedido y te responden cuando abran.`;
+  }
+
+  /* ---------- Sede escogida ---------- */
+  function renderSedeBar() {
+    const s = sedeActual();
+    const bar = $("#sedeBar");
+    if (!NEGOCIO.sedes?.length || NEGOCIO.sedes.length < 2 && !s) { bar.hidden = true; return; }
+    bar.hidden = false;
+    bar.innerHTML = `
+      <p class="sedebar__label">${s ? "Estás viendo el menú de" : "¿Desde qué sede vas a pedir?"}</p>
+      <div class="sedebar__opts" role="radiogroup" aria-label="Sede">
+        ${NEGOCIO.sedes.map(x => `<button type="button" role="radio" aria-checked="${x.id === SEDE}" class="${x.id === SEDE ? "is-active" : ""}" data-sede="${esc(x.id)}">${esc(x.nombre)}</button>`).join("")}
+      </div>
+      ${s ? estadoHTML(s, "sedebar__state") : `<p class="sedebar__hint">Así ves lo que hay disponible hoy en tu sede.</p>`}`;
+    const hecho = $("#heroHorario");
+    if (hecho) {
+      const e = s && SS.estadoSede(s);
+      hecho.textContent = e ? `${s.nombre}: ${e.texto}` : "Abierto todos los días";
+    }
+  }
+  function escogerSede(id, avisar = true) {
+    if (!NEGOCIO.sedes.some(s => s.id === id)) return;
+    SEDE = id;
+    try { localStorage.setItem(CLAVE_SEDE, id); } catch { /* */ }
+    const q = $("#buscar").value;
+    platos.length = 0;
+    renderMenu(); renderBebidas(); renderSedeBar(); renderAnuncios(); observarNav();
+    if (q) $("#buscar").dispatchEvent(new Event("input"));
+    const radio = $$('#carritoSedes input').find(r => NEGOCIO.sedes[Number(r.value)]?.id === id);
+    if (radio) radio.checked = true;
+    if (avisar) aviso(`Menú de ${sedeActual().nombre}`);
+  }
+
+  /* ---------- Avisos del restaurante (plato del día, promociones) ---------- */
+  function renderAnuncios() {
+    const hoy = SS.hoy();
+    const lista = ANUNCIOS.filter(a => a.visible !== false && (a.titulo || a.texto)
+      && (!a.desde || a.desde <= hoy) && (!a.hasta || a.hasta >= hoy)
+      && (!a.sede || !SEDE || a.sede === SEDE));
+    const caja = $("#anuncios");
+    caja.hidden = !lista.length;
+    caja.innerHTML = lista.map(a => {
+      const idx = a.plato ? platos.findIndex(p => p.nombre === a.plato && p.seccion !== "bebidas") : -1;
+      const sede = a.sede && !SEDE ? NEGOCIO.sedes.find(s => s.id === a.sede) : null;
+      const cuerpo = `
+        <span class="promo__kicker">${esc(a.titulo || "Hoy")}${sede ? ` · solo ${esc(sede.nombre)}` : ""}</span>
+        ${a.texto ? `<span class="promo__text">${esc(a.texto)}</span>` : ""}
+        ${idx >= 0 ? `<span class="promo__cta">Ver y pedir →</span>` : ""}`;
+      return idx >= 0
+        ? `<button type="button" class="promo" data-promo="${idx}">${cuerpo}</button>`
+        : `<div class="promo">${cuerpo}</div>`;
+    }).join("");
+  }
+
   /* ---------- Aviso breve ---------- */
   let avisoT;
   function aviso(texto) {
@@ -589,6 +700,8 @@
   function initEventos() {
     document.addEventListener("click", e => {
       if (e.target.closest("[data-pedir]")) { abrirSede(); return; }
+      const bs = e.target.closest("[data-sede]"); if (bs) { escogerSede(bs.dataset.sede); return; }
+      const promo = e.target.closest("[data-promo]"); if (promo) { abrirDetalle(promo.dataset.promo); return; }
       const fotoHotel = e.target.closest("[data-hotel]");
       if (fotoHotel) {
         const h = HOTELES[fotoHotel.dataset.hotel];
@@ -615,9 +728,13 @@
   /* ---------- Carga de datos ---------- */
   async function cargarDatos() {
     /* ?t= evita que el navegador o GitHub muestren una versión vieja tras editar en el panel */
-    const r = await fetch(`data/menu.json?t=${Date.now()}`, { cache: "no-store" });
-    if (!r.ok) throw new Error("HTTP " + r.status);
-    const d = await r.json();
+    let d = null;
+    if (BORRADOR) { try { d = JSON.parse(localStorage.getItem("santasazon-borrador") || "null"); } catch { /* */ } }
+    if (!d) {
+      const r = await fetch(`data/menu.json?t=${Date.now()}`, { cache: "no-store" });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      d = await r.json();
+    }
     const comunes = d.opcionesComunes || {};
     /* Las opciones pueden ser un nombre de opción común ("papa") o una opción propia */
     const resolver = ops => (ops || []).map(o => typeof o === "string" ? comunes[o] : o).filter(o => o && o.valores?.length);
@@ -630,7 +747,15 @@
     })).filter(s => s.grupos.length);
     BEBIDAS = (d.bebidas || []).map(g => ({ ...g, items: (g.items || []).filter(it => it.visible !== false) })).filter(g => g.items.length);
     NEGOCIO = d.negocio || {};
+    NEGOCIO.sedes ||= [];
+    NEGOCIO.sedes.forEach((s, i) => { s.id ||= "sede-" + i; });
     HOTELES = d.hoteles || [];
+    ANUNCIOS = d.anuncios || [];
+    /* Sede: la del enlace (?sede=itagui, para los QR), si no la que escogió antes */
+    const pedida = new URLSearchParams(location.search).get("sede");
+    let guardada = null; try { guardada = localStorage.getItem(CLAVE_SEDE); } catch { /* */ }
+    SEDE = [pedida, guardada].find(id => id && NEGOCIO.sedes.some(s => s.id === id)) || (NEGOCIO.sedes.length === 1 ? NEGOCIO.sedes[0].id : null);
+    if (pedida && SEDE === pedida) try { localStorage.setItem(CLAVE_SEDE, SEDE); } catch { /* */ }
   }
 
   /* ---------- Inicio ---------- */
@@ -641,8 +766,14 @@
     $("#secciones").innerHTML = `<div class="container"><p class="search__empty">No pudimos cargar el menú. Revisa tu conexión y recarga la página.</p></div>`;
     return;
   }
+  if (BORRADOR) {
+    document.body.classList.add("is-preview");
+    document.body.insertAdjacentHTML("afterbegin", `<div class="preview-bar">Vista previa · así se verá cuando publiques. Los clientes todavía no lo ven.</div>`);
+  }
   renderMenu();
   renderBebidas();
+  renderSedeBar();
+  renderAnuncios();
   renderSedes();
   renderEventos();
   renderHoteles();
@@ -653,6 +784,16 @@
   initCarrito();
   initGaleria();
   initEventos();
+
+  /* Cada minuto se actualiza "Abierto/Cerrado" (y si cambió el día o la hora de una categoría, el menú) */
+  let firma = "";
+  const firmaAhora = () => SS.hoy() + MENU.map(s => SS.categoriaDisponible(s).ok ? 1 : 0).join("");
+  firma = firmaAhora();
+  setInterval(() => {
+    renderSedeBar(); renderSedes();
+    if (firmaAhora() !== firma && !$("dialog[open]")) { firma = firmaAhora(); escogerSedeSilencio(); }
+  }, 60000);
+  function escogerSedeSilencio() { const q = $("#buscar").value; platos.length = 0; renderMenu(); renderBebidas(); renderAnuncios(); observarNav(); if (q) $("#buscar").dispatchEvent(new Event("input")); }
 
   /* El menú se dibuja después de cargar: si el enlace traía #seccion (ej. un QR a #carnes), ir ahí */
   const destino = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1)));
