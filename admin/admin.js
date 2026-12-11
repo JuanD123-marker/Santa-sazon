@@ -1379,7 +1379,9 @@
           return;
         }
         if (!el.matches("[data-bind]")) return;
+        const nombreAntes = /^menu\.\d+\.grupos\.\d+\.platos\.\d+\.nombre$/.test(el.dataset.bind) ? obtener(el.dataset.bind) : null;
         poner(el.dataset.bind, leerControl(el));
+        if (nombreAntes) (data.anuncios || []).forEach(a => { if (a.plato === nombreAntes) a.plato = obtener(el.dataset.bind) || ""; });
         marcarCambio();
         if (hoja?.tipo === "lista") { const vp = $("#vistaPrevia"); if (vp) vp.innerHTML = vistaPrevia(obtener(`opcionesComunes.${hoja.path}`)); }
         if (el.dataset.bind.endsWith(".nombre") && hoja && hoja.tipo !== "lista" && el.closest("#hojaCuerpo")) {
@@ -1553,7 +1555,10 @@
       if (!h.desde || !h.hasta) err.push(`${s.titulo}: falta la hora de “Solo se pide en ciertas horas”.`);
       else if (SS.aMin(h.desde) >= SS.aMin(h.hasta)) err.push(`${s.titulo}: la hora “Hasta” debe ser después de “Desde”.`);
     });
+    const nombres = new Set(); d.menu.forEach(s => s.grupos.forEach(g => g.platos.forEach(p => nombres.add(p.nombre))));
     (d.anuncios || []).forEach(a => {
+      if (a.sede && !ids.has(a.sede)) err.push(`Aviso “${a.titulo || a.texto}”: es para una sede que ya no existe. Escoge otra.`);
+      if (a.plato && !nombres.has(a.plato)) err.push(`Aviso “${a.titulo || a.texto}”: el plato “${a.plato}” ya no existe. Escoge otro.`);
       if (a.desde && a.hasta && a.desde > a.hasta) err.push(`Aviso “${a.titulo || a.texto}”: la fecha “Hasta” es antes de “Desde”.`);
     });
     (d.hoteles || []).forEach(h => {
@@ -1619,6 +1624,39 @@
     Object.keys(d.opcionesComunes || {}).forEach(id => { if (!usadas.has(id)) delete d.opcionesComunes[id]; });
   }
 
+  /* ---------- Juntar cambios cuando otra persona publicó mientras editabas ----------
+     Se buscan las cosas que TÚ cambiaste (comparando con lo que había al empezar) y se
+     ponen sobre la versión nueva, solo si la otra persona no tocó esas mismas cosas. */
+  const esObj = v => v && typeof v === "object" && !Array.isArray(v);
+  const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  function cambiosEntre(a, b, ruta = [], out = []) {
+    if (igual(a, b)) return out;
+    if (esObj(a) && esObj(b)) {
+      new Set([...Object.keys(a), ...Object.keys(b)]).forEach(k => cambiosEntre(a[k], b[k], [...ruta, k], out));
+    } else if (Array.isArray(a) && Array.isArray(b) && a.length === b.length) {
+      a.forEach((x, i) => cambiosEntre(x, b[i], [...ruta, i], out));
+    } else out.push({ ruta, valor: b });
+    return out;
+  }
+  const leer = (o, ruta) => ruta.reduce((x, k) => x?.[k], o);
+  function fusionar(base, mio, remoto) {
+    const res = structuredClone(remoto);
+    for (const { ruta, valor } of cambiosEntre(base, mio)) {
+      /* Si cambió el tamaño de una lista en el camino, las posiciones ya no coinciden */
+      for (let i = 0; i < ruta.length; i++) {
+        const b = leer(base, ruta.slice(0, i)), r = leer(res, ruta.slice(0, i));
+        if (Array.isArray(b) !== Array.isArray(r) || (Array.isArray(b) && b.length !== r.length)) return null;
+      }
+      const antes = leer(base, ruta), ahora = leer(remoto, ruta);
+      if (!igual(antes, ahora) && !igual(ahora, valor)) return null; // los dos cambiaron lo mismo
+      const padreR = leer(res, ruta.slice(0, -1));
+      if (padreR == null || typeof padreR !== "object") return null;
+      const k = ruta[ruta.length - 1];
+      if (valor === undefined) delete padreR[k]; else padreR[k] = structuredClone(valor);
+    }
+    return res;
+  }
+
   async function publicar() {
     if ($("#hoja").open) cerrarHoja();
     const limpio = limpiar(structuredClone(data));
@@ -1647,9 +1685,32 @@
       data = limpio; original = texto;
       marcarCambio(false); renderVista();
     } catch (e) {
-      if (e.status === 409 || e.status === 422) alert("Otra persona publicó cambios mientras tú editabas.\n\nToca “Deshacer” para traer la versión más nueva y vuelve a hacer tus cambios.");
+      if (e.status === 409 || e.status === 422) await publicarJuntando(limpio);
       else aviso(e.message, "error", 7000);
     } finally { btn.disabled = false; btn.textContent = "Publicar"; }
+  }
+  async function publicarJuntando(limpio) {
+    try {
+      const f = await leerArchivo(RUTA_JSON);
+      const textoRemoto = dec.decode(deB64(f.content));
+      const junto = fusionar(JSON.parse(original), limpio, JSON.parse(textoRemoto));
+      if (!junto) {
+        alert("Otra persona cambió lo mismo que tú mientras editabas.\n\nToca “Deshacer” para traer la versión más nueva y vuelve a hacer tus cambios.");
+        return;
+      }
+      const errores = revisar(junto);
+      if (errores.length) { alert("Antes de publicar, revisa esto:\n\n• " + [...new Set(errores)].slice(0, 10).join("\n• ")); return; }
+      const texto = JSON.stringify(junto, null, 2) + "\n";
+      const quien = sesion.nombre || sesion.usuario;
+      const resumen = resumenCambios(JSON.parse(textoRemoto), junto);
+      const r = await escribirArchivo(RUTA_JSON, aB64(enc.encode(texto)), (resumen ? `${resumen} (por ${quien})` : `Menú actualizado por ${quien}`).slice(0, 150), f.sha);
+      sha = r.content.sha; data = junto; original = texto;
+      prepararDatos(); marcarCambio(false); refrescar();
+      aviso("¡Publicado! Otra persona también había publicado: se juntaron los dos cambios.", "ok", 7000);
+    } catch (e) {
+      if (e.status === 409 || e.status === 422) alert("Otra persona sigue publicando cambios. Espera un momento y vuelve a tocar “Publicar”.");
+      else aviso(e.message, "error", 7000);
+    }
   }
 
   /* =====================================================================
@@ -1773,6 +1834,13 @@
     const s = leerSesion();
     if (s?.token && s.master) {
       sesion = s;
+      /* Si a esta persona le quitaron el acceso, su sesión guardada deja de servir */
+      leerAccesosPublico().then(acc => {
+        if (acc?.usuarios && !acc.usuarios.some(u => u.usuario === s.usuario)) {
+          borrarSesion(); sesion = null; data = null; marcarCambio(false); mostrar("entrar");
+          $("#errorEntrar").textContent = "Ya no tienes acceso a este panel."; $("#errorEntrar").hidden = false;
+        }
+      }).catch(() => { /* sin internet: se revisa la próxima vez */ });
       cargarDatos().catch(e => {
         borrarSesion(); sesion = null; mostrar("entrar");
         $("#errorEntrar").textContent = e.status === 401 ? "La sesión venció. Entra de nuevo." : e.message;

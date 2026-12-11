@@ -79,6 +79,16 @@ PANEL DE ADMINISTRACIÓN (la forma fácil de cambiar el menú)
     (tu nombre)  historial de cambios (y volver a una versión anterior),
                  dar o quitar acceso, cambiar contraseña, cambiar la clave de GitHub
 
+  QUITAR EL ACCESO A ALGUIEN: en (tu nombre) → Quitar. Si esa persona tenía la sesión
+  abierta, se le cierra sola. Si no confías en ella (ej. alguien que se fue mal), haz
+  además esto para que su clave vieja no sirva NUNCA más:
+    1. Crea una clave de GitHub nueva y borra la vieja en github.com.
+    2. En la entrada del panel toca "¿Es la primera vez?" y configúralo de nuevo.
+    3. Vuelve a dar acceso a las personas que sí deben entrar.
+
+  Si dos personas publican casi al mismo tiempo, el panel junta los dos cambios solo.
+  Si los dos cambiaron lo mismo, avisa y hay que tocar "Deshacer" y repetir.
+
   Los cambios quedan en borrador hasta tocar "Publicar". Salen en la página en 1 o 2 minutos.
   Con el botón "Ver" (el ojo) se ve cómo queda la página antes de publicar.
   Al subir una foto se puede encuadrar (mover y acercar) antes de subirla.
