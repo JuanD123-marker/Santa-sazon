@@ -92,20 +92,6 @@
         }
       }
     ],
-    "horario": [
-      {
-        "dias": "Lunes a jueves",
-        "horas": "9:00 a.m. – 4:30 p.m."
-      },
-      {
-        "dias": "Viernes",
-        "horas": "8:00 a.m. – 4:30 p.m."
-      },
-      {
-        "dias": "Sábados, domingos y festivos",
-        "horas": "8:00 a.m. – 6:00 p.m."
-      }
-    ],
     "instagram": "restaurantesantasazon",
     "domicilios": [
       {
@@ -159,23 +145,7 @@
               "etiqueta": "Especialidad",
               "descripcion": "Fríjoles, arroz, ensalada, arepa, huevo frito, chicharrón, chorizo, tajada de maduro, aguacate y la carne que elijas (cañón, pechuga, res o carne molida). La abundancia de nuestra tierra en un solo plato. ¿Te atreves a terminarlo?",
               "opciones": [
-                {
-                  "nombre": "Carne",
-                  "valores": [
-                    {
-                      "nombre": "Cañón de cerdo"
-                    },
-                    {
-                      "nombre": "Pechuga"
-                    },
-                    {
-                      "nombre": "Res"
-                    },
-                    {
-                      "nombre": "Carne molida"
-                    }
-                  ]
-                }
+                "carne"
               ]
             },
             {
@@ -296,31 +266,7 @@
               "precio": 14000,
               "foto": "huevos-jamon.jpg",
               "opciones": [
-                {
-                  "nombre": "Preparación",
-                  "valores": [
-                    {
-                      "nombre": "Con jamón",
-                      "precio": 14000
-                    },
-                    {
-                      "nombre": "Con aliños",
-                      "precio": 14000
-                    },
-                    {
-                      "nombre": "En cacerola",
-                      "precio": 14000
-                    },
-                    {
-                      "nombre": "Con salchicha",
-                      "precio": 15000
-                    },
-                    {
-                      "nombre": "Con tocineta",
-                      "precio": 15000
-                    }
-                  ]
-                },
+                "preparacion",
                 "adiciones-desayuno"
               ],
               "descripcion": "Huevos frescos como más te gusten: con jamón, con aliños, en cacerola, con salchicha o con tocineta. Como en casa, pero sin lavar loza."
@@ -351,17 +297,7 @@
               "precio": 14000,
               "foto": "montaditos.webp",
               "opciones": [
-                {
-                  "nombre": "Base",
-                  "valores": [
-                    {
-                      "nombre": "Arepitas"
-                    },
-                    {
-                      "nombre": "Patacones"
-                    }
-                  ]
-                }
+                "base"
               ],
               "descripcion": "4 arepitas o patacones con chicharrón crocante y guacamole fresco. El abrebocas perfecto para compartir… o no."
             },
@@ -536,19 +472,7 @@
               "precio": 43000,
               "foto": "trucha-camarones.webp",
               "opciones": [
-                {
-                  "nombre": "Acompañamiento",
-                  "valores": [
-                    {
-                      "nombre": "Sin papas",
-                      "precio": 43000
-                    },
-                    {
-                      "nombre": "Con papa a la francesa",
-                      "precio": 45000
-                    }
-                  ]
-                }
+                "acompanamiento"
               ],
               "descripcion": "380 g de trucha bañada en 200 g de camarón en salsa marinera. Un plato abundante que conquista al primer bocado."
             },
@@ -557,19 +481,7 @@
               "precio": 30000,
               "foto": "trucha-ajillo.webp",
               "opciones": [
-                {
-                  "nombre": "Acompañamiento",
-                  "valores": [
-                    {
-                      "nombre": "Sin papas",
-                      "precio": 30000
-                    },
-                    {
-                      "nombre": "Con papa a la francesa",
-                      "precio": 32000
-                    }
-                  ]
-                }
+                "acompanamiento-2"
               ],
               "descripcion": "380 g de trucha fresca con salsa de ajo dorado. Sencilla, aromática y deliciosa."
             },
@@ -622,17 +534,7 @@
               "foto": "montaditos-tardear.jpg",
               "etiqueta": "Nuevo",
               "opciones": [
-                {
-                  "nombre": "Proteína",
-                  "valores": [
-                    {
-                      "nombre": "Chicharrón"
-                    },
-                    {
-                      "nombre": "Chorizo"
-                    }
-                  ]
-                }
+                "proteina"
               ],
               "descripcion": "Montaditos con chicharrón crocante o chorizo, ideales para acompañar la tarde."
             }
@@ -855,26 +757,118 @@
           "extra": 2000
         }
       ]
+    },
+    "carne": {
+      "nombre": "Carne",
+      "valores": [
+        {
+          "nombre": "Cañón de cerdo"
+        },
+        {
+          "nombre": "Pechuga"
+        },
+        {
+          "nombre": "Res"
+        },
+        {
+          "nombre": "Carne molida"
+        }
+      ]
+    },
+    "preparacion": {
+      "nombre": "Preparación",
+      "valores": [
+        {
+          "nombre": "Con jamón",
+          "precio": 14000
+        },
+        {
+          "nombre": "Con aliños",
+          "precio": 14000
+        },
+        {
+          "nombre": "En cacerola",
+          "precio": 14000
+        },
+        {
+          "nombre": "Con salchicha",
+          "precio": 15000
+        },
+        {
+          "nombre": "Con tocineta",
+          "precio": 15000
+        }
+      ]
+    },
+    "base": {
+      "nombre": "Base",
+      "valores": [
+        {
+          "nombre": "Arepitas"
+        },
+        {
+          "nombre": "Patacones"
+        }
+      ]
+    },
+    "acompanamiento": {
+      "nombre": "Acompañamiento",
+      "valores": [
+        {
+          "nombre": "Sin papas",
+          "precio": 43000
+        },
+        {
+          "nombre": "Con papa a la francesa",
+          "precio": 45000
+        }
+      ]
+    },
+    "acompanamiento-2": {
+      "nombre": "Acompañamiento",
+      "valores": [
+        {
+          "nombre": "Sin papas",
+          "precio": 30000
+        },
+        {
+          "nombre": "Con papa a la francesa",
+          "precio": 32000
+        }
+      ]
+    },
+    "proteina": {
+      "nombre": "Proteína",
+      "valores": [
+        {
+          "nombre": "Chicharrón"
+        },
+        {
+          "nombre": "Chorizo"
+        }
+      ]
     }
   },
   "hoteles": [
     {
-      "nombre": "Hotel aliado 1 (ejemplo)",
+      "nombre": "HOTEL BOUTIQUE SAGRADO CORAZON",
       "municipio": "Abejorral",
-      "descripcion": "Aquí va una descripción corta del hotel: qué lo hace especial, qué tan cerca está del restaurante y para quién es ideal.",
+      "descripcion": "Hotel Boutique Sagrado Corazon dispone de alojamiento en Abejorral. Este hotel de 4 estrellas ofrece salón de uso común y servicio de habitaciones. Hay terraza, wifi gratis y parking privado gratis.\n\nTodas las habitaciones de este alojamiento están equipadas con TV de pantalla plana con canales por cable. Cada habitación dispone de baño privado con ducha y artículos de aseo gratuitos, y algunas también ofrecen cocina con nevera. En el hotel, las habitaciones disponen de ropa de cama y toallas.",
       "servicios": [
         "Wifi",
         "Parqueadero",
         "Desayuno incluido"
       ],
-      "beneficio": "Aquí va el beneficio del convenio para nuestros clientes",
       "fotos": [
-        "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?w=1400&q=75&auto=format&fit=crop",
-        "https://images.unsplash.com/photo-1549638441-b787d2e11f14?w=1400&q=75&auto=format&fit=crop",
-        "https://images.unsplash.com/photo-1631049552057-403cdb8f0658?w=1400&q=75&auto=format&fit=crop",
-        "https://images.unsplash.com/photo-1578683010236-d716f9a3f461?w=1400&q=75&auto=format&fit=crop",
-        "https://images.unsplash.com/photo-1737517302831-e7b8a8eaa97c?w=1400&q=75&auto=format&fit=crop"
-      ]
+        "hotel-aliado-1-ejemplo-mxjmz6di.webp",
+        "hotel-aliado-1-ejemplo-mxjmz9qr.webp",
+        "hotel-aliado-1-ejemplo-mxjmzf96.webp",
+        "hotel-aliado-1-ejemplo-mxjmzygv.webp"
+      ],
+      "beneficio": "Al hospedarte en este hotel recibes el desayuno",
+      "whatsapp": "573108607280",
+      "web": "https://www.instagram.com/hotelsagradocorazon/",
+      "mapa": "https://www.google.com/maps/place/HOTEL+BOUTIQUE+SAGRADO+CORAZON/@5.7927195,-75.4293201,881m/data=!3m2!1e3!4b1!4m9!3m8!1s0x8e46ebde9ddc5cb1:0xe43f08693435a12a!5m2!4m1!1i2!8m2!3d5.7927195!4d-75.4267452!16s%2Fg%2F11yc99hx4f?entry=ttu&g_ep=EgoyMDI2MTIwOS4wIKXMDSoASAFQAw%3D%3D"
     },
     {
       "nombre": "Hotel aliado 2 (ejemplo)",
