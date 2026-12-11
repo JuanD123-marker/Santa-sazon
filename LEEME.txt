@@ -4,7 +4,8 @@ SANTA SAZÓN · MENÚ WEB
 ESTRUCTURA
   index.html        Estructura de la página
   css/styles.css    Diseño (colores, letras, tarjetas)
-  js/menu.js        DATOS DEL MENÚ  ← platos, precios, bebidas, domicilios y eventos
+  data/menu.json    DATOS DEL MENÚ  ← platos, precios, bebidas, sedes, domicilios, eventos y hoteles
+  admin/            PANEL para editar todo lo anterior (…/Santa-sazon/admin/)
   js/app.js         Funcionamiento (buscador, ventanas, carrito, WhatsApp)
   img/logo.png      Logo (reemplázalo por el original con el mismo nombre si lo tienes)
   img/compartir.jpg Imagen que sale al compartir el enlace por WhatsApp/Facebook (1200x630)
@@ -56,21 +57,21 @@ FOTOS DE LOS PLATOS
   pasta-mati.jpg               Pasta Mati   ← FALTA
   pasta-santico.jpg            Pasta Santico   ← FALTA
 
+PANEL DE ADMINISTRACIÓN (la forma fácil de cambiar el menú)
+  Entra a https://juand123-marker.github.io/Santa-sazon/admin/ con la clave de GitHub
+  (en la misma página dice cómo sacarla). Desde ahí se cambian precios, platos, fotos,
+  bebidas, opciones, "agotado por hoy", sedes, horarios, eventos y hoteles.
+  Al tocar "Guardar cambios" queda publicado en 1 o 2 minutos.
+  Las fotos que se suben desde el panel se achican solas (máx. 1200 px).
+
 VARIAS FOTOS DE UN PLATO
-  La foto principal va en "foto". Para agregar más, en js/menu.js añade al plato:
-    fotos: ["festin-paisa-2.jpg", "festin-paisa-3.jpg"]
-  En el detalle del plato se deslizan con el dedo, y la tarjeta muestra el número de fotos.
+  Desde el panel: abre el plato → "Más fotos". La tarjeta muestra el número de fotos.
 
 HOTELES ALIADOS
-  Se editan en js/menu.js (lista HOTELES). Las fotos van en img/hoteles/.
-  Pon todas las fotos que quieras en "fotos". En la página se ve solo la PRIMERA
+  Desde el panel, pestaña Hoteles. En la página se ve solo la PRIMERA foto
   (elige la mejor, horizontal); al tocarla se abre la galería con todas.
 
-CAMBIAR UN PRECIO O UN PLATO
-  Abre js/menu.js, busca el plato y cambia el número de precio (sin puntos: 36000).
-  En GitHub: abre el archivo → lápiz (Edit) → cambias → Commit changes. En 1-2 minutos se actualiza.
-
-DESPUÉS DE CAMBIAR menu.js, app.js O styles.css
-  En index.html sube el número de versión de los archivos (ej. ?v=2 → ?v=3)
-  en las 3 líneas que lo tienen. Así los celulares descargan la versión nueva
+DESPUÉS DE CAMBIAR app.js O styles.css (no hace falta al editar desde el panel)
+  En index.html sube el número de versión de los archivos (ej. ?v=8 → ?v=9)
+  en las líneas que lo tienen. Así los celulares descargan la versión nueva
   y no usan la vieja guardada en caché.

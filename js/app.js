@@ -1,22 +1,27 @@
 /* =====================================================================
    SANTA SAZÓN · LÓGICA DE LA PÁGINA
    No necesitas editar este archivo para cambiar platos o precios:
-   eso se hace en js/menu.js
+   los datos están en data/menu.json y se editan desde el panel /admin/
    ===================================================================== */
-(() => {
+(async () => {
   "use strict";
+
+  /* Datos del menú (se cargan de data/menu.json) */
+  let MENU = [], BEBIDAS = [], NEGOCIO = {}, HOTELES = [];
 
   const $ = (sel, ctx = document) => ctx.querySelector(sel);
   const $$ = (sel, ctx = document) => [...ctx.querySelectorAll(sel)];
   const pesos = n => "$" + Number(n).toLocaleString("es-CO");
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const normalizar = s => String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+  const normalizar = s => String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   const RUTA_FOTOS = "img/platos/";
   const RUTA_HOTELES = "img/hoteles/";
   /* Una foto puede ser un archivo de la carpeta o una dirección web completa (https://...) */
   const rutaFoto = (ruta, f) => /^https?:\/\//i.test(f) ? f : ruta + f;
-  const CLAVE_CARRITO = "santasazon-carrito-v1";
+  /* Solo enlaces web normales (evita enlaces raros si los datos se editan desde el panel) */
+  const urlSegura = u => /^https:\/\//i.test(String(u || "")) ? u : "";
+  const CLAVE_CARRITO = "santasazon-carrito-v2";
 
   /* Índice plano de todo lo que se puede pedir (platos + jugos) */
   const platos = [];
@@ -79,7 +84,8 @@
   function tarjeta(p, idx) {
     const clases = ["dish"];
     if (p.destacado) clases.push("dish--featured");
-    const precio = p.precio != null ? `<span class="price">${p.desde ? "<small>desde</small> " : ""}${pesos(p.precio)}</span>` : `<span class="price price--soon">${esc(p.precioTexto || "Próximamente")}</span>`;
+    if (p.agotado) clases.push("dish--soldout");
+    const precio = p.agotado ? `<span class="price price--soon">Agotado por hoy</span>` : p.precio != null ? `<span class="price">${p.desde ? "<small>desde</small> " : ""}${pesos(p.precio)}</span>` : `<span class="price price--soon">${esc(p.precioTexto || "Próximamente")}</span>`;
     return `
       <article class="${clases.join(" ")}" data-idx="${idx}" tabindex="0" role="button" aria-label="Ver ${esc(p.nombre)}">
         <div class="dish__media">
@@ -91,13 +97,14 @@
         <div class="dish__body">
           <h3 class="dish__name">${esc(p.nombre)}</h3>
           <p class="dish__desc">${esc(p.descripcion)}</p>
-          <div class="dish__footer">${precio}${p.precio != null ? `<span class="dish__add">+ Agregar</span>` : ""}</div>
+          <div class="dish__footer">${precio}${p.precio != null && !p.agotado ? `<span class="dish__add">+ Agregar</span>` : ""}</div>
         </div>
       </article>`;
   }
 
   /* Precio mínimo si las opciones definen el precio (para mostrar "desde") */
   function prepararPlato(p) {
+    if (p.disponible === false) p = { ...p, agotado: true };
     const opcPrecio = (p.opciones || []).find(o => !o.multiple && o.valores.some(v => typeof v === "object" && v.precio != null));
     if (opcPrecio) {
       const precios = opcPrecio.valores.map(v => v.precio).filter(n => n != null);
@@ -148,12 +155,13 @@
     $("#listaBebidas").innerHTML = BEBIDAS.map(g => {
       const items = g.items.map(it => {
         const nombre = typeof it === "string" ? it : it.nombre;
+        const agotado = typeof it === "object" && it.disponible === false;
         const precio = typeof it === "object" && it.precio != null ? it.precio : g.precio;
         /* "prefijo" del grupo (ej. "Jugo de") para que el pedido diga "Jugo de mora" */
         const nombrePedido = g.prefijo && !/^limonada/i.test(nombre) ? `${g.prefijo} ${nombre.toLowerCase()}` : nombre;
-        platos.push({ nombre, nombrePedido, descripcion: g.titulo, precio, foto: null, seccion: "bebidas" });
-        const propio = precio !== g.precio ? ` <small>${pesos(precio)}</small>` : "";
-        return `<li><button type="button" class="drink" data-idx="${platos.length - 1}"><span>${esc(nombre)}${propio}</span><b aria-hidden="true">+</b></button></li>`;
+        platos.push({ nombre, nombrePedido, descripcion: g.titulo, precio, foto: null, seccion: "bebidas", agotado });
+        const propio = agotado ? ` <small>Agotado</small>` : precio !== g.precio ? ` <small>${pesos(precio)}</small>` : "";
+        return `<li><button type="button" class="drink${agotado ? " is-soldout" : ""}" data-idx="${platos.length - 1}"><span>${esc(nombre)}${propio}</span><b aria-hidden="true">+</b></button></li>`;
       }).join("");
       return `
         <div class="drinks__group">
@@ -172,13 +180,13 @@
         <p>${esc(s.telefono)}</p>
         <div class="info-card__actions">
           <a class="chip chip--solid" href="${waLink(s.whatsapp, NEGOCIO.mensajePedido)}" target="_blank" rel="noopener">WhatsApp</a>
-          <a class="chip" href="${esc(s.mapa)}" target="_blank" rel="noopener">Cómo llegar</a>
+          ${urlSegura(s.mapa) ? `<a class="chip" href="${esc(s.mapa)}" target="_blank" rel="noopener">Cómo llegar</a>` : ""}
         </div>
       </article>`).join("");
     const horario = `
       <article class="info-card">
         <h3>Horario</h3>
-        <ul class="hours">${NEGOCIO.horario.map(([d, h]) => `<li><span>${esc(d)}</span><strong>${esc(h)}</strong></li>`).join("")}</ul>
+        <ul class="hours">${NEGOCIO.horario.map(h => `<li><span>${esc(h.dias)}</span><strong>${esc(h.horas)}</strong></li>`).join("")}</ul>
         <div class="info-card__actions">
           <a class="chip" href="https://instagram.com/${esc(NEGOCIO.instagram)}" target="_blank" rel="noopener"><svg class="icon"><use href="#i-insta"/></svg>@${esc(NEGOCIO.instagram)}</a>
         </div>
@@ -200,12 +208,12 @@
   function renderEventos() {
     const ev = NEGOCIO.eventos;
     $("#eventosTexto").textContent = ev.texto;
-    $("#eventosDatos").innerHTML = ev.datos.map(([n, t]) => `<li><strong>${esc(n)}</strong><span>${esc(t)}</span></li>`).join("");
+    $("#eventosDatos").innerHTML = ev.datos.map(d => `<li><strong>${esc(d.titulo)}</strong><span>${esc(d.texto)}</span></li>`).join("");
   }
 
   /* ---------- Hoteles aliados ---------- */
   function renderHoteles() {
-    const lista = typeof HOTELES !== "undefined" ? HOTELES : [];
+    const lista = HOTELES || [];
     $("#hoteles").hidden = lista.length === 0;
     $("#listaHoteles").innerHTML = lista.map((h, i) => {
       const fotos = h.fotos || [];
@@ -232,8 +240,8 @@
               ${h.whatsapp
                 ? `<a class="chip chip--solid" href="${waLink(h.whatsapp, "Hola, vengo de parte de Santa Sazón y quiero información para hospedarme.")}" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#i-whatsapp"/></svg>WhatsApp</a>`
                 : `<span class="chip chip--solid is-disabled" title="Número pendiente"><svg class="icon" aria-hidden="true"><use href="#i-whatsapp"/></svg>WhatsApp</span>`}
-              <a class="chip" href="${esc(h.mapa || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${h.nombre} ${h.municipio || ""} Antioquia`)}`)}" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg>Cómo llegar</a>
-              ${h.web ? `<a class="chip" href="${esc(h.web)}" target="_blank" rel="noopener">Ver hotel</a>` : ""}
+              <a class="chip" href="${esc(urlSegura(h.mapa) || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${h.nombre} ${h.municipio || ""} Antioquia`)}`)}" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg>Cómo llegar</a>
+              ${urlSegura(h.web) ? `<a class="chip" href="${esc(h.web)}" target="_blank" rel="noopener">Ver hotel</a>` : ""}
             </div>
           </div>
         </article>`;
@@ -322,27 +330,44 @@
   /* ---------- Detalle del plato (con opciones y cantidad) ---------- */
   let detalle = null; // { idx, cant }
 
-  function precioElegido(p) {
+  /* Lo que el cliente marcó en el detalle: por cada opción, un índice (o una lista si es múltiple) */
+  function leerSeleccion(p) {
+    return (p.opciones || []).map((o, oi) => {
+      const marcadas = $$(`input[name="op${oi}"]:checked`, $("#detalleOpciones")).map(i => Number(i.value));
+      return o.multiple ? marcadas : (marcadas[0] ?? 0);
+    });
+  }
+
+  /* Precio y texto de una selección, siempre con los datos ACTUALES del menú.
+     Devuelve null si la selección ya no es válida (el menú cambió). */
+  function calcular(p, sel = []) {
+    if (!p || p.precio == null || p.agotado) return null;
     let precio = p.precio;
     let extra = 0;
     const elegidas = [];
-    (p.opciones || []).forEach((o, oi) => {
+    const ops = p.opciones || [];
+    if (sel.length !== ops.length) return null;
+    for (let oi = 0; oi < ops.length; oi++) {
+      const o = ops[oi];
       if (o.multiple) {
-        const marcadas = $$(`input[name="op${oi}"]:checked`, $("#detalleOpciones")).map(i => o.valores[i.value]);
+        if (!Array.isArray(sel[oi])) return null;
+        const marcadas = sel[oi].map(vi => o.valores[vi]);
+        if (marcadas.some(v => v == null)) return null;
         marcadas.forEach(v => { extra += v.extra || 0; });
         if (marcadas.length) elegidas.push(`${o.nombre}: ${marcadas.map(valorNombre).join(", ")}`);
       } else {
-        const i = $(`input[name="op${oi}"]:checked`, $("#detalleOpciones"));
-        if (!i) return;
-        const v = o.valores[i.value];
-        if (typeof v === "object" && v.ninguno) return; // "Sin huevos": no se anota
+        const v = o.valores[sel[oi]];
+        if (v == null) return null;
+        if (typeof v === "object" && v.ninguno) continue; // "Sin huevos": no se anota
         if (typeof v === "object" && v.precio != null) precio = v.precio;
         if (typeof v === "object" && v.extra) extra += v.extra;
         elegidas.push(`${o.nombre}: ${valorNombre(v)}${o.porConfirmar ? " (precio por confirmar)" : ""}`);
       }
-    });
+    }
     return { unit: precio + extra, elegidas };
   }
+
+  const precioElegido = p => calcular(p, leerSeleccion(p));
 
   function actualizarBotonDetalle() {
     const p = platos[detalle.idx];
@@ -374,10 +399,10 @@
         </div>
       </fieldset>`).join("");
 
-    const disponible = p.precio != null;
+    const disponible = p.precio != null && !p.agotado;
     $("#detalleCompra").hidden = !disponible;
     if (disponible) actualizarBotonDetalle();
-    else $("#detallePrecio").textContent = p.precioTexto || "Próximamente";
+    else $("#detallePrecio").textContent = p.agotado ? "Agotado por hoy" : (p.precioTexto || "Próximamente");
     abrir(dlg);
     dlg.scrollTop = 0;
     if (fotos.length) initCarrusel($(".carousel", media));
@@ -418,8 +443,9 @@
     $("#detalleMas").addEventListener("click", () => { if (detalle.cant < 50) { detalle.cant++; actualizarBotonDetalle(); } });
     $("#detalleAgregar").addEventListener("click", () => {
       const p = platos[detalle.idx];
-      const { unit, elegidas } = precioElegido(p);
-      agregarAlCarrito({ idx: detalle.idx, nombre: p.nombrePedido || p.nombre, opciones: elegidas, unit, cant: detalle.cant });
+      const sel = leerSeleccion(p);
+      const { unit, elegidas } = calcular(p, sel);
+      agregarAlCarrito({ idx: detalle.idx, nombre: p.nombrePedido || p.nombre, sel, opciones: elegidas, unit, cant: detalle.cant });
       $("#detalle").close();
       aviso(`${detalle.cant} × ${p.nombre} agregado al pedido`);
     });
@@ -429,10 +455,17 @@
   let carrito = [];
 
   function cargarCarrito() {
+    try { localStorage.removeItem("santasazon-carrito-v1"); } catch { /* */ }
     try {
       const guardado = JSON.parse(localStorage.getItem(CLAVE_CARRITO) || "[]");
-      /* Solo conserva lo que sigue existiendo con el mismo nombre */
-      carrito = guardado.filter(it => platos[it.idx] && (platos[it.idx].nombrePedido || platos[it.idx].nombre) === it.nombre && it.cant > 0);
+      /* Conserva solo lo que sigue existiendo con el mismo nombre, y recalcula
+         precio y opciones con el menú actual (por si cambiaron los precios) */
+      carrito = guardado.flatMap(it => {
+        const p = platos[it.idx];
+        if (!p || (p.nombrePedido || p.nombre) !== it.nombre || !(it.cant > 0)) return [];
+        const r = calcular(p, it.sel);
+        return r ? [{ ...it, unit: r.unit, opciones: r.elegidas, cant: Math.min(50, Math.floor(it.cant)) }] : [];
+      });
     } catch { carrito = []; }
   }
   const guardarCarrito = () => { try { localStorage.setItem(CLAVE_CARRITO, JSON.stringify(carrito)); } catch { /* modo privado */ } };
@@ -440,7 +473,7 @@
   const unidades = () => carrito.reduce((s, it) => s + it.cant, 0);
 
   function agregarAlCarrito(item) {
-    const clave = it => it.idx + "|" + it.opciones.join(";");
+    const clave = it => it.idx + "|" + JSON.stringify(it.sel);
     const existente = carrito.find(it => clave(it) === clave(item));
     if (existente) existente.cant += item.cant; else carrito.push(item);
     guardarCarrito();
@@ -579,7 +612,35 @@
     }, { passive: true });
   }
 
+  /* ---------- Carga de datos ---------- */
+  async function cargarDatos() {
+    /* ?t= evita que el navegador o GitHub muestren una versión vieja tras editar en el panel */
+    const r = await fetch(`data/menu.json?t=${Date.now()}`, { cache: "no-store" });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const d = await r.json();
+    const comunes = d.opcionesComunes || {};
+    /* Las opciones pueden ser un nombre de opción común ("papa") o una opción propia */
+    const resolver = ops => (ops || []).map(o => typeof o === "string" ? comunes[o] : o).filter(o => o && o.valores?.length);
+    MENU = (d.menu || []).filter(s => s.visible !== false).map(s => ({
+      ...s,
+      grupos: (s.grupos || []).map(g => ({
+        ...g,
+        platos: (g.platos || []).filter(p => p.visible !== false).map(p => ({ ...p, opciones: resolver(p.opciones) }))
+      })).filter(g => g.platos.length)
+    })).filter(s => s.grupos.length);
+    BEBIDAS = (d.bebidas || []).map(g => ({ ...g, items: (g.items || []).filter(it => it.visible !== false) })).filter(g => g.items.length);
+    NEGOCIO = d.negocio || {};
+    HOTELES = d.hoteles || [];
+  }
+
   /* ---------- Inicio ---------- */
+  try {
+    await cargarDatos();
+  } catch (err) {
+    console.error(err);
+    $("#secciones").innerHTML = `<div class="container"><p class="search__empty">No pudimos cargar el menú. Revisa tu conexión y recarga la página.</p></div>`;
+    return;
+  }
   renderMenu();
   renderBebidas();
   renderSedes();
@@ -592,4 +653,15 @@
   initCarrito();
   initGaleria();
   initEventos();
+
+  /* El menú se dibuja después de cargar: si el enlace traía #seccion (ej. un QR a #carnes), ir ahí */
+  const destino = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+  if (destino) {
+    const ir = () => {
+      const margen = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+      window.scrollTo({ top: destino.getBoundingClientRect().top + window.scrollY - margen, behavior: "instant" });
+    };
+    requestAnimationFrame(ir);
+    setTimeout(ir, 350); // por si algo cambió de tamaño al cargar
+  }
 })();
