@@ -390,3 +390,7 @@ button.fila:hover { background: var(--crema-50); }
 .promo-sub { margin-top: 10px; padding: 10px 12px; border-left: 3px solid #F3B9AE; background: #FFF8F6; border-radius: 0 10px 10px 0; }
 .promo-sub.ayuda { display: block; color: var(--texto); }
 .promo-sub .marcas { margin-top: 6px; }
+.chip--chica { padding: 7px 12px !important; font-size: .82rem; }
+.promo-sub .opciones-promo { margin-top: 4px; }
+.promo-sub .fila2 { margin-top: 10px; }
+.promo-sub > .ayuda:last-child { margin: 8px 0 0; }

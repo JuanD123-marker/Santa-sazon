@@ -1058,22 +1058,10 @@
       : pr.tipo === "pesos" ? campo("¿Cuántos pesos menos?", pp + ".valor", "dinero", { ph: "Ej. 3.000" })
       : `<p class="ayuda">El cliente pide 2 y paga 1. En el pedido se cobra solo: 2 → paga 1, 3 → paga 2, 4 → paga 2.</p>`}
       <p class="promo-resultado" id="promoResultado">${resultadoPromo(p)}</p>
-      <h3 style="margin-top:18px">¿Qué fechas?</h3>
-      <div class="opciones-promo">${[["siempre", "Siempre"], ["hoy", "Solo hoy"], ["semana", "Esta semana"], ["mes", "Este mes"], ["fechas", "Escoger fechas"]].map(([k, t]) =>
-        `<button type="button" class="chip ${modoFechas(pp) === k ? "chip--on" : ""}" data-act="promoFechas" data-path="${esc(pp)}" data-rango="${k}" aria-pressed="${modoFechas(pp) === k}">${t}</button>`).join("")}</div>
-      ${modoFechas(pp) === "fechas" ? `<div class="fila2 promo-sub">
-        <label class="campo"><span class="campo__label">Desde</span><input type="date" data-bind="${esc(pp)}.desde" data-tipo="texto" value="${esc(pr.desde || "")}"></label>
-        <label class="campo"><span class="campo__label">Hasta</span><input type="date" data-bind="${esc(pp)}.hasta" data-tipo="texto" value="${esc(pr.hasta || "")}"></label>
-      </div>` : `<p class="ayuda promo-sub">${esc(textoRango(pr))}</p>`}
-
-      <h3 style="margin-top:18px">¿Qué días?</h3>
-      <div class="opciones-promo">
-        <button type="button" class="chip ${pr.dias ? "" : "chip--on"}" data-act="promoDias" data-path="${esc(pp)}" data-valor="todos" aria-pressed="${!pr.dias}">Todos los días</button>
-        <button type="button" class="chip ${pr.dias ? "chip--on" : ""}" data-act="promoDias" data-path="${esc(pp)}" data-valor="escoger" aria-pressed="${!!pr.dias}">Escoger días</button>
-      </div>
-      ${pr.dias ? `<div class="promo-sub"><span class="ayuda">Toca los días en que aplica:</span>
-        <div class="marcas">${ORDEN_DIAS.map(d => `<label class="marca marca--dia"><input type="checkbox" data-promo-dia="${esc(pp)}" value="${d}" ${pr.dias.includes(d) ? "checked" : ""}><span>${SS.DIAS_CORTOS[d]}</span></label>`).join("")}</div></div>` : ""}
-
+      <h3 style="margin-top:18px">¿Cuándo aplica?</h3>
+      <div class="opciones-promo">${[["siempre", "Siempre"], ["hoy", "Solo hoy"], ["hasta", "Hasta una fecha"], ["dias", "Ciertos días de la semana"]].map(([k, t]) =>
+        `<button type="button" class="chip ${modoCuando(pr) === k ? "chip--on" : ""}" data-act="promoCuando" data-path="${esc(pp)}" data-valor="${k}" aria-pressed="${modoCuando(pr) === k}">${t}</button>`).join("")}</div>
+      ${subCuando(pp, pr)}
       <h3 style="margin-top:18px">¿A qué hora?</h3>
       <div class="opciones-promo">
         <button type="button" class="chip ${pr.hDesde ? "" : "chip--on"}" data-act="promoHoras" data-path="${esc(pp)}" data-valor="todo" aria-pressed="${!pr.hDesde}">Todo el día</button>
@@ -1103,16 +1091,37 @@
     if (k === "mes") { const [y, m] = hoy.split("-").map(Number); return [hoy, new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10)]; }
     return [undefined, undefined];
   }
-  function modoFechas(pp) {
-    const pr = obtener(pp);
+  function modoCuando(pr) {
+    if (pr.dias) return "dias";
+    if (!pr.hasta) return "siempre";
+    if (pr.desde === pr.hasta && pr.hasta === SS.hoy()) return "hoy";
+    return "hasta";
+  }
+  /* Esta semana / Este mes / Escoger ("Escoger" se recuerda aunque coincida) */
+  function modoHasta(pp, pr) {
     if (fechasPropias.has(pp)) return "fechas";
-    if (!pr.hasta && (!pr.desde || pr.desde <= SS.hoy())) return "siempre";
-    for (const k of ["hoy", "semana", "mes"]) { const [d, h] = rangoPromo(k); if (pr.hasta === h && (!pr.desde || pr.desde === d)) return k; }
+    for (const k of ["semana", "mes"]) if (pr.hasta === rangoPromo(k)[1]) return k;
     return "fechas";
   }
-  function textoRango(pr) {
-    if (!pr.hasta) return "Desde hoy, sin fecha de fin.";
-    return pr.desde === pr.hasta ? `Solo el ${fechaCorta(pr.hasta)}.` : `Del ${fechaCorta(pr.desde || SS.hoy())} al ${fechaCorta(pr.hasta)}.`;
+  const inputsFechas = (pp, pr, conDesde) => `<div class="fila2">
+      ${conDesde ? `<label class="campo"><span class="campo__label">Desde</span><input type="date" data-bind="${esc(pp)}.desde" data-tipo="texto" value="${esc(pr.desde || "")}"></label>` : ""}
+      <label class="campo"><span class="campo__label">Hasta</span><input type="date" data-bind="${esc(pp)}.hasta" data-tipo="texto" value="${esc(pr.hasta || "")}"></label></div>`;
+  function subCuando(pp, pr) {
+    const m = modoCuando(pr);
+    const boton = (act, k, t, on) => `<button type="button" class="chip chip--chica ${on ? "chip--on" : ""}" data-act="${act}" data-path="${esc(pp)}" data-valor="${k}" aria-pressed="${on}">${t}</button>`;
+    if (m === "siempre") return `<p class="ayuda promo-sub">Todos los días, sin fecha de fin.</p>`;
+    if (m === "hoy") return `<p class="ayuda promo-sub">Solo el ${fechaCorta(SS.hoy())}. Mañana se apaga sola.</p>`;
+    if (m === "hasta") {
+      const h = modoHasta(pp, pr);
+      return `<div class="promo-sub"><div class="opciones-promo">${boton("promoHasta", "semana", "Esta semana", h === "semana")}${boton("promoHasta", "mes", "Este mes", h === "mes")}${boton("promoHasta", "fechas", "Escoger fechas", h === "fechas")}</div>
+        ${h === "fechas" ? inputsFechas(pp, pr, true) : ""}
+        <p class="ayuda">${pr.desde && pr.desde > SS.hoy() ? `Del ${fechaCorta(pr.desde)} al ${fechaCorta(pr.hasta)}.` : `Todos los días hasta el ${fechaCorta(pr.hasta)}.`}</p></div>`;
+    }
+    return `<div class="promo-sub"><span class="ayuda">Toca los días en que aplica (ej. todos los martes):</span>
+      <div class="marcas">${ORDEN_DIAS.map(d => `<label class="marca marca--dia"><input type="checkbox" data-promo-dia="${esc(pp)}" value="${d}" ${pr.dias.includes(d) ? "checked" : ""}><span>${SS.DIAS_CORTOS[d]}</span></label>`).join("")}</div>
+      <span class="campo__label" style="display:block;margin-top:14px">¿Hasta cuándo?</span>
+      <div class="opciones-promo">${boton("promoDiasFin", "siempre", "Siempre", !pr.hasta)}${boton("promoDiasFin", "fecha", "Hasta una fecha", !!pr.hasta)}</div>
+      ${pr.hasta ? inputsFechas(pp, pr, false) : ""}</div>`;
   }
 
   function resultadoPromo(p) {
@@ -1429,15 +1438,25 @@
         break;
       }
       case "promoValor": obtener(path).valor = Number(b.dataset.valor); break;
-      case "promoFechas": {
-        const pr = obtener(path), k = b.dataset.rango;
-        if (k === "fechas") { fechasPropias.add(path); pr.desde ||= SS.hoy(); }
-        else { fechasPropias.delete(path); const [d, h] = rangoPromo(k); if (k === "siempre") { delete pr.desde; delete pr.hasta; } else { pr.desde = d; pr.hasta = h; } }
+      case "promoCuando": {
+        const pr = obtener(path), hoy = SS.hoy();
+        fechasPropias.delete(path);
+        delete pr.dias;
+        if (b.dataset.valor === "siempre") { delete pr.desde; delete pr.hasta; }
+        else if (b.dataset.valor === "hoy") { pr.desde = hoy; pr.hasta = hoy; }
+        else if (b.dataset.valor === "hasta") { [pr.desde, pr.hasta] = rangoPromo("semana"); if (pr.hasta === hoy) [pr.desde, pr.hasta] = rangoPromo("mes"); }
+        else { pr.dias = [SS.ahora().dia]; delete pr.hasta; pr.desde = hoy; }
         break;
       }
-      case "promoDias": {
+      case "promoHasta": {
         const pr = obtener(path);
-        if (b.dataset.valor === "todos") delete pr.dias; else pr.dias ||= [SS.ahora().dia];
+        if (b.dataset.valor === "fechas") fechasPropias.add(path);
+        else { fechasPropias.delete(path); [pr.desde, pr.hasta] = rangoPromo(b.dataset.valor); }
+        break;
+      }
+      case "promoDiasFin": {
+        const pr = obtener(path);
+        if (b.dataset.valor === "siempre") delete pr.hasta; else pr.hasta ||= rangoPromo("mes")[1];
         break;
       }
       case "promoHoras": {
@@ -1700,7 +1719,7 @@
         if (el.matches("[data-promo-dia]")) {
           const sel = $$(`[data-promo-dia]`, el.closest(".marcas")).filter(x => x.checked).map(x => Number(x.value));
           const pr = obtener(el.dataset.promoDia);
-          if (!sel.length) { aviso("Deja al menos un día marcado, o escoge “Todos los días”.", "error"); renderHoja(); return; }
+          if (!sel.length) { aviso("Deja al menos un día marcado, o escoge “Siempre”.", "error"); renderHoja(); return; }
           pr.dias = sel.sort((a, b2) => ORDEN_DIAS.indexOf(a) - ORDEN_DIAS.indexOf(b2));
           const e = $("#promoEstado"); if (e) e.textContent = estadoPromoPanel(pr)[0];
           marcarCambio(); return;
