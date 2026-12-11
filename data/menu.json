@@ -62,7 +62,7 @@
           "texto": "menú y montaje personalizados"
         }
       ],
-      "mensaje": "Hola Santa Sazón, quiero cotizar un evento 🎉\nTipo de evento: \nFecha: \nNúmero de personas: \nLugar (restaurante o externo): "
+      "mensaje": "Hola Santa Sazón, quiero cotizar un evento 🎉\nTipo de evento: \nFecha: \nNúmero de personas: \nLugar (restaurante o externo):"
     }
   },
   "menu": [
@@ -165,7 +165,8 @@
                 "huevos-desayuno",
                 "adiciones-desayuno"
               ],
-              "descripcion": "Chorizo jugoso y bien sazonado, recién salido de la plancha. El sabor de la finca en tu mesa."
+              "descripcion": "Chorizo jugoso y bien sazonado, recién salido de la plancha. El sabor de la finca en tu mesa.",
+              "destacado": true
             },
             {
               "nombre": "Desayuno con Carne de Res",
