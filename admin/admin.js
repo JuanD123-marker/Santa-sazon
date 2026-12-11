@@ -472,33 +472,38 @@
   /* =====================================================================
      HOJAS DE EDICIÓN
      ===================================================================== */
-  function editorOpcion(op, compartida = 0) {
-    const o = obtener(op);
-    return `
-      ${compartida ? `<p class="opcion__aviso">Esta opción la usan <b>${compartida} platos</b>. Si la cambias aquí, cambia en todos.</p>` : ""}
-      ${campo("¿Qué escoge el cliente?", op + ".nombre", "texto", { ph: "Ej. Tipo de papa, Proteína, Adiciones" })}
-      <label class="interruptor"><span class="interruptor__texto"><b>Puede escoger varias</b><small>Actívalo para adiciones. Si está apagado, escoge solo una.</small></span>
-        <input type="checkbox" data-bind="${esc(op)}.multiple" data-tipo="si" ${o.multiple ? "checked" : ""}></label>
-      <div class="campo__label">Opciones para escoger</div>
-      ${(o.valores || []).map((v, vi) => {
-        const vp = `${op}.valores.${vi}`;
-        const modo = v.precio != null ? "total" : v.extra != null ? "suma" : "nada";
-        const monto = modo === "total" ? v.precio : modo === "suma" ? v.extra : null;
-        return `
-        <div class="respuesta">
-          <input data-bind="${vp}.nombre" data-tipo="texto" value="${esc(v.nombre || "")}" placeholder="Ej. A la francesa" aria-label="Opción">
-          <button type="button" class="icono icono--rojo" data-act="borrar" data-path="${op}.valores" data-i="${vi}" data-que="esta opción" aria-label="Quitar">✕</button>
-          <div class="respuesta__precio">
-            <select data-modo="${vp}" aria-label="Precio de esta opción">
-              <option value="nada" ${modo === "nada" ? "selected" : ""}>No cambia el precio</option>
-              <option value="suma" ${modo === "suma" ? "selected" : ""}>Cuesta adicional</option>
-              <option value="total" ${modo === "total" ? "selected" : ""}>El plato vale</option>
-            </select>
-            ${modo !== "nada" ? `<span class="dinero"><input data-monto="${vp}" inputmode="numeric" value="${monto ? esc(Number(monto).toLocaleString("es-CO")) : ""}" placeholder="0" aria-label="Valor"></span>` : "<span></span>"}
-          </div>
-        </div>`;
-      }).join("")}
-      <button type="button" class="boton boton--agregar" data-act="agregar" data-path="${op}.valores" data-tpl="valor">+ Agregar opción para escoger</button>`;
+  /* ---------- Listas de lo que escoge el cliente (Carne, Papa, Adiciones…) ---------- */
+  const textoValor = v => v.extra != null ? `${v.nombre || "…"} +${pesos(v.extra)}` : v.precio != null ? `${v.nombre || "…"} ${pesos(v.precio)}` : (v.nombre || "…");
+  const resumenLista = o => (o.valores || []).map(textoValor).join(" · ") || "Sin opciones todavía";
+  function platosQueUsan(id) {
+    const r = [];
+    data.menu.forEach(s => s.grupos.forEach(g => g.platos.forEach(p => { if ((p.opciones || []).includes(id)) r.push(p.nombre || "(sin nombre)"); })));
+    return r;
+  }
+  function idUnico(nombre) {
+    let base = slug(nombre) || "lista", id = base, n = 2;
+    while (comunes()[id]) id = `${base}-${n++}`;
+    return id;
+  }
+  /* Todas las opciones de los platos pasan a ser listas con nombre, reutilizables */
+  function unificarListas() {
+    const com = comunes();
+    const firmas = new Map(Object.entries(com).map(([id, o]) => [JSON.stringify(o), id]));
+    data.menu.forEach(s => s.grupos.forEach(g => g.platos.forEach(p => {
+      if (!p.opciones) return;
+      p.opciones = p.opciones.map(o => {
+        if (typeof o === "string") return o;
+        const f = JSON.stringify(o);
+        let id = firmas.get(f);
+        if (!id) { id = idUnico(o.nombre); com[id] = o; firmas.set(f, id); }
+        return id;
+      });
+    })));
+  }
+  function vistaPrevia(o) {
+    const tipo = o.multiple ? "checkbox" : "radio";
+    return `<p class="previa__titulo">${esc(o.nombre || "(sin nombre)")}${o.multiple ? " <small>(opcional)</small>" : ""}</p>
+      <div class="previa__chips">${(o.valores || []).map((v, i) => `<span class="previa__chip"><input type="${tipo}" tabindex="-1" ${!o.multiple && i === 0 ? "checked" : ""} disabled>${esc(v.nombre || "…")}${v.extra ? ` +${pesos(v.extra)}` : v.precio != null ? ` · ${pesos(v.precio)}` : ""}</span>`).join("")}</div>`;
   }
 
   function hojaPlato(path) {
@@ -507,14 +512,13 @@
     const [, si, , gi] = partes(path);
     const total = obtener(arr).length;
     const ops = p.opciones || [];
-    const libres = Object.entries(comunes()).filter(([id]) => !ops.includes(id));
     return {
       titulo: p.nombre || "Nuevo plato",
       html: `
       <div class="bloque">
         ${portada(path + ".foto", "platos", p.nombre)}
         ${campo("Nombre del plato", path + ".nombre", "texto", { ph: "Ej. Bandeja paisa" })}
-        ${campo("Precio", path + ".precio", "precio", { ph: "0", ayuda: "Si el precio cambia según lo que escoja el cliente, ponlo abajo en “Opciones para el cliente”." })}
+        ${campo("Precio", path + ".precio", "precio", { ph: "0", ayuda: "Si el precio cambia según lo que escoja el cliente, ponlo abajo en “Lo que escoge el cliente”." })}
         ${campo("¿Qué trae el plato?", path + ".descripcion", "area", { filas: 4, ph: "Ej. Arroz, fríjoles, chicharrón, huevo…" })}
         ${campo("Etiqueta sobre la foto (opcional)", path + ".etiqueta", "texto", { ph: "Ej. Nuevo", lista: "etiquetas", max: 22 })}
       </div>
@@ -528,22 +532,25 @@
         ${galeria(path + ".fotos", "platos", p.nombre)}
       </div>
       <div class="bloque">
-        <h3>Opciones para el cliente <small>Ej. tipo de papa, adiciones</small></h3>
-        ${ops.length ? "" : `<p class="ayuda">Este plato no tiene opciones. El cliente lo pide tal cual.</p>`}
-        ${ops.map((o, oi) => {
-          const real = opcionReal(o);
-          if (!real) return "";
-          const dentro = typeof o === "string" ? `opcionesComunes.${o}` : `${path}.opciones.${oi}`;
-          return `<div class="opcion">${editorOpcion(dentro, typeof o === "string" ? usosComun(o) : 0)}
-            <button type="button" class="boton boton--peligro boton--chico" data-act="borrar" data-path="${path}.opciones" data-i="${oi}" data-que="“${esc(real.nombre || "esta opción")}” de este plato">Quitar de este plato</button></div>`;
+        <h3>Lo que escoge el cliente <small>Ej. la carne, la preparación, adiciones</small></h3>
+        ${ops.length ? "" : `<p class="ayuda">Este plato no tiene nada para escoger: el cliente lo pide tal cual.</p>`}
+        ${ops.map((id, oi) => {
+          const o = opcionReal(id); if (!o) return "";
+          const otros = platosQueUsan(id).length - 1;
+          return `<div class="lista-op">
+            <div class="lista-op__cabeza"><b>${esc(o.nombre || "(sin nombre)")}</b><span class="pill">${o.multiple ? "Puede escoger varias" : "Escoge una"}</span></div>
+            <p class="lista-op__resumen">${esc(resumenLista(o))}</p>
+            ${otros > 0 ? `<p class="ayuda">También está en ${otros} plato${otros === 1 ? "" : "s"} más.</p>` : ""}
+            <div class="lista-op__acciones">
+              <button type="button" class="boton boton--suave boton--chico" data-abrir="lista" data-path="${esc(id)}" data-sub><svg class="i" style="width:16px;height:16px"><use href="#i-lapiz"/></svg>Editar</button>
+              <button type="button" class="boton boton--peligro boton--chico" data-act="borrar" data-path="${path}.opciones" data-i="${oi}" data-que="“${esc(o.nombre || "esta lista")}” de este plato">Quitar</button>
+              ${ops.length > 1 ? `<span class="lista-op__orden">
+                <button type="button" class="icono" data-act="subir" data-path="${path}.opciones" data-i="${oi}" ${oi === 0 ? "disabled" : ""} aria-label="Subir">↑</button>
+                <button type="button" class="icono" data-act="bajar" data-path="${path}.opciones" data-i="${oi}" ${oi === ops.length - 1 ? "disabled" : ""} aria-label="Bajar">↓</button></span>` : ""}
+            </div>
+          </div>`;
         }).join("")}
-        <div class="agregar-opcion">
-          <select class="select" data-elegir-opcion aria-label="Tipo de opción">
-            <option value="">Opción nueva (en blanco)</option>
-            ${libres.map(([id, o]) => `<option value="${esc(id)}">Igual que otros platos: ${esc(o.nombre)}</option>`).join("")}
-          </select>
-          <button type="button" class="boton boton--primario" data-act="agregarOpcion" data-path="${path}.opciones">Agregar</button>
-        </div>
+        <button type="button" class="boton boton--agregar" data-abrir="elegirLista" data-path="${path}" data-sub>+ Agregar algo para escoger</button>
       </div>
       <div class="bloque">
         <h3>Ubicación en el menú</h3>
@@ -665,6 +672,85 @@
     };
   }
 
+  function hojaElegirLista(platoPath) {
+    const p = obtener(platoPath);
+    const ya = p.opciones || [];
+    const libres = Object.entries(comunes()).filter(([id]) => !ya.includes(id))
+      .sort(([, a], [, b]) => normal(a.nombre).localeCompare(normal(b.nombre)));
+    return {
+      titulo: "Agregar algo para escoger",
+      html: `
+      <div class="bloque">
+        <h3>Crear una lista nueva</h3>
+        <p class="ayuda">Escribe qué va a escoger el cliente. Ej. “Salsa”, “Término de la carne”, “Bebida”.</p>
+        <div class="agregar-opcion">
+          <input class="select" data-nombre-lista placeholder="Nombre de la lista" aria-label="Nombre de la lista">
+          <button type="button" class="boton boton--primario" data-act="crearLista">Crear</button>
+        </div>
+      </div>
+      <div class="bloque">
+        <h3>O usa una que ya existe <small>Toca para agregarla a ${esc(p.nombre || "este plato")}</small></h3>
+        ${libres.length ? libres.map(([id, o]) => {
+          const usan = platosQueUsan(id), n = usan.length;
+          return `<button type="button" class="elegir" data-act="usarLista" data-id="${esc(id)}">
+            <span class="elegir__texto"><b>${esc(o.nombre || "(sin nombre)")}</b><small>${esc(resumenLista(o))}</small>
+            <small class="elegir__usos">${o.multiple ? "Puede escoger varias" : "Escoge una"} · ${n === 1 ? "en " + esc(usan[0]) : n === 2 ? "en " + esc(usan.join(" y ")) : `en ${n} platos`}</small></span>
+            <span class="elegir__mas">+</span></button>`;
+        }).join("") : `<p class="ayuda">No hay más listas. Crea una nueva arriba.</p>`}
+      </div>`
+    };
+  }
+
+  function hojaLista(id) {
+    const op = `opcionesComunes.${id}`;
+    const o = obtener(op);
+    const usan = platosQueUsan(id);
+    const desdePlato = hoja?.atras?.tipo === "plato";
+    return {
+      titulo: `Lista: ${o.nombre || "nueva"}`,
+      html: `
+      ${usan.length > 1 ? `<div class="opcion__aviso">
+        <b>Esta lista está en ${usan.length} platos:</b> ${esc(usan.join(", "))}.<br>Lo que cambies aquí cambia en todos ellos.
+        ${desdePlato ? `<button type="button" class="boton boton--suave boton--chico" data-act="copiarLista" style="margin-top:8px">Cambiarla solo en ${esc(obtener(hoja.atras.path).nombre || "este plato")}</button>` : ""}
+      </div>` : ""}
+      <div class="bloque">
+        ${campo("Nombre de la lista", op + ".nombre", "texto", { ph: "Ej. Carne, Preparación, Adiciones", ayuda: "Es el título que ve el cliente encima de las opciones." })}
+        <div class="campo"><span class="campo__label">¿Cuántas puede escoger el cliente?</span>
+          <div class="escoge">
+            <label class="escoge__op"><input type="radio" name="varias" data-varias="${esc(op)}" value="no" ${!o.multiple ? "checked" : ""}><span><b>Solo una</b><small>Ej. la carne o el tipo de papa</small></span></label>
+            <label class="escoge__op"><input type="radio" name="varias" data-varias="${esc(op)}" value="si" ${o.multiple ? "checked" : ""}><span><b>Varias</b><small>Ej. adiciones como calentado y maicitos</small></span></label>
+          </div>
+        </div>
+      </div>
+      <div class="bloque">
+        <h3>Opciones</h3>
+        ${(o.valores || []).map((v, vi) => {
+          const vp = `${op}.valores.${vi}`;
+          const modo = v.precio != null ? "total" : v.extra != null ? "suma" : "nada";
+          const monto = modo === "total" ? v.precio : modo === "suma" ? v.extra : null;
+          return `
+          <div class="respuesta">
+            <input data-bind="${vp}.nombre" data-tipo="texto" value="${esc(v.nombre || "")}" placeholder="Ej. Pechuga" aria-label="Opción">
+            <button type="button" class="icono icono--rojo" data-act="borrar" data-path="${op}.valores" data-i="${vi}" data-que="“${esc(v.nombre || "esta opción")}”" aria-label="Quitar">✕</button>
+            <div class="respuesta__precio">
+              <select data-modo="${vp}" aria-label="Precio de esta opción">
+                <option value="nada" ${modo === "nada" ? "selected" : ""}>No cambia el precio</option>
+                <option value="suma" ${modo === "suma" ? "selected" : ""}>Cuesta adicional</option>
+                <option value="total" ${modo === "total" ? "selected" : ""}>El plato vale</option>
+              </select>
+              ${modo !== "nada" ? `<span class="dinero"><input data-monto="${vp}" inputmode="numeric" value="${monto ? esc(Number(monto).toLocaleString("es-CO")) : ""}" placeholder="0" aria-label="Valor"></span>` : "<span></span>"}
+            </div>
+          </div>`;
+        }).join("")}
+        <button type="button" class="boton boton--agregar" data-act="agregar" data-path="${op}.valores" data-tpl="valor">+ Agregar opción</button>
+      </div>
+      <div class="bloque previa">
+        <h3>Así lo ve el cliente</h3>
+        <div id="vistaPrevia">${vistaPrevia(o)}</div>
+      </div>`
+    };
+  }
+
   const formClave = (extra = "") => `
     <label class="campo"><span class="campo__label">Contraseña</span><input name="clave" type="password" required minlength="10" autocomplete="new-password"></label>
     <label class="campo"><span class="campo__label">Repite la contraseña</span><input name="clave2" type="password" required minlength="10" autocomplete="new-password"></label>
@@ -697,10 +783,10 @@
     </form>`
   });
 
-  const HOJAS = { plato: hojaPlato, categoria: hojaCategoria, grupoBebida: hojaGrupoBebida, bebida: hojaBebida, hotel: hojaHotel, personaNueva: hojaPersonaNueva, miClave: hojaMiClave, claveGithub: hojaClaveGithub };
+  const HOJAS = { plato: hojaPlato, lista: hojaLista, elegirLista: hojaElegirLista, categoria: hojaCategoria, grupoBebida: hojaGrupoBebida, bebida: hojaBebida, hotel: hojaHotel, personaNueva: hojaPersonaNueva, miClave: hojaMiClave, claveGithub: hojaClaveGithub };
 
-  function abrirHoja(tipo, path) {
-    hoja = { tipo, path };
+  function abrirHoja(tipo, path, sub = false) {
+    hoja = { tipo, path, atras: sub ? hoja : null };
     renderHoja();
     const dlg = $("#hoja");
     if (!dlg.open) dlg.showModal();
@@ -719,8 +805,14 @@
   }
   function cerrarHoja() { const d = $("#hoja"); if (d.open) d.close(); }
   /* Al cerrar: si quedó algo nuevo sin nombre, se quita */
+  /* Botón ← / Listo: si es una sub-pantalla (ej. editar una lista), vuelve al plato */
+  function atrasHoja() {
+    if (hoja?.atras) { const y = hoja.atras.y || 0; hoja = hoja.atras; renderHoja(); $("#hojaCuerpo").scrollTop = y; $("#hojaListo").textContent = "Listo"; }
+    else cerrarHoja();
+  }
   function alCerrarHoja() {
     document.body.classList.remove("con-hoja");
+    while (hoja?.atras) hoja = hoja.atras;
     if (hoja && ["plato", "bebida", "hotel"].includes(hoja.tipo)) {
       const it = obtener(hoja.path);
       if (it && !String(it.nombre || "").trim()) { const { arr, i } = padre(hoja.path); obtener(arr).splice(i, 1); }
@@ -816,11 +908,35 @@
         marcarCambio(); abrirHoja("hotel", `hoteles.${data.hoteles.length - 1}`);
         return;
       }
-      case "agregarOpcion": {
-        const valor = $("[data-elegir-opcion]", $("#hojaCuerpo")).value;
-        if (!Array.isArray(obtener(path))) poner(path, []);
-        obtener(path).push(valor || { nombre: "", valores: [{ nombre: "" }, { nombre: "" }] });
-        break;
+      case "usarLista": {
+        const plato = obtener(hoja.path);
+        (plato.opciones ||= []).push(b.dataset.id);
+        marcarCambio(); atrasHoja();
+        aviso(`“${comunes()[b.dataset.id].nombre}” agregada a ${plato.nombre || "este plato"}.`, "ok");
+        return;
+      }
+      case "crearLista": {
+        const nombre = $("[data-nombre-lista]", $("#hojaCuerpo")).value.trim();
+        if (!nombre) { aviso("Escribe el nombre de la lista. Ej. “Salsa”.", "error"); return; }
+        const id = idUnico(nombre);
+        comunes()[id] = { nombre, valores: [{ nombre: "" }, { nombre: "" }] };
+        const platoPath = hoja.path;
+        (obtener(platoPath).opciones ||= []).push(id);
+        hoja = { tipo: "lista", path: id, atras: hoja.atras };
+        marcarCambio(); renderHoja();
+        $("#hojaCuerpo").querySelector('[data-bind$=".valores.0.nombre"]')?.focus();
+        return;
+      }
+      case "copiarLista": {
+        const viejo = hoja.path;
+        const plato = obtener(hoja.atras.path);
+        const nuevo = idUnico(comunes()[viejo].nombre);
+        comunes()[nuevo] = structuredClone(comunes()[viejo]);
+        plato.opciones = plato.opciones.map(x => x === viejo ? nuevo : x);
+        hoja.path = nuevo;
+        marcarCambio(); renderHoja();
+        aviso(`Listo: ahora ${plato.nombre} tiene su propia lista. Los demás platos no cambian.`, "ok", 5000);
+        return;
       }
       case "quitarPersona": {
         const u = b.dataset.usuario;
@@ -906,18 +1022,25 @@
           const vp = el.dataset.monto; const v = obtener(vp);
           const n = Number(el.value.replace(/\D/g, "")) || 0;
           if (v.precio != null) v.precio = n; else v.extra = n;
-          marcarCambio(); return;
+          marcarCambio();
+          if (hoja?.tipo === "lista") { const vp = $("#vistaPrevia"); if (vp) vp.innerHTML = vistaPrevia(obtener(`opcionesComunes.${hoja.path}`)); }
+          return;
         }
         if (!el.matches("[data-bind]")) return;
         poner(el.dataset.bind, leerControl(el));
         marcarCambio();
-        if (el.dataset.bind.endsWith(".nombre") && hoja && el.closest("#hojaCuerpo")) {
+        if (hoja?.tipo === "lista") { const vp = $("#vistaPrevia"); if (vp) vp.innerHTML = vistaPrevia(obtener(`opcionesComunes.${hoja.path}`)); }
+        if (el.dataset.bind.endsWith(".nombre") && hoja && hoja.tipo !== "lista" && el.closest("#hojaCuerpo")) {
           const n = el.value.trim(); if (n && !el.closest(".opcion")) $("#hojaTitulo").textContent = n;
         }
       });
       z.addEventListener("change", e => {
         const el = e.target;
         if (el.matches("[data-subir]")) { subirFotos(el); return; }
+        if (el.matches("[data-varias]")) {
+          poner(el.dataset.varias + ".multiple", el.value === "si" ? true : undefined);
+          marcarCambio(); renderHoja(); return;
+        }
         if (el.matches("[data-modo]")) {
           const v = obtener(el.dataset.modo);
           const actual = v.precio ?? v.extra ?? 0;
@@ -951,14 +1074,14 @@
     document.addEventListener("click", e => {
       const t = e.target;
       const v = t.closest("[data-vista]"); if (v) { irA(v.dataset.vista); return; }
-      const ab = t.closest("[data-abrir]"); if (ab) { abrirHoja(ab.dataset.abrir, ab.dataset.path); return; }
+      const ab = t.closest("[data-abrir]"); if (ab) { if (hoja && ab.dataset.sub != null) hoja.y = $("#hojaCuerpo").scrollTop; abrirHoja(ab.dataset.abrir, ab.dataset.path, ab.dataset.sub != null); return; }
       const cat = t.closest("[data-ir-cat]"); if (cat) {
         const el = document.getElementById("cat-" + cat.dataset.irCat);
         if (el) window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - (innerWidth >= 900 ? 120 : 70), behavior: "smooth" });
         return;
       }
       const act = t.closest("[data-act]"); if (act) { e.preventDefault(); accion(act); return; }
-      if (t.closest("[data-cerrar-hoja]")) { cerrarHoja(); return; }
+      if (t.closest("[data-cerrar-hoja]")) { atrasHoja(); return; }
       const ver = t.closest("[data-ver-clave]"); if (ver) {
         const i = ver.previousElementSibling; i.type = i.type === "password" ? "text" : "password";
         ver.textContent = i.type === "password" ? "Ver" : "Ocultar"; return;
@@ -990,7 +1113,7 @@
     const wa = /^57\d{10}$/;
     const url = u => !u || /^https:\/\//i.test(u);
     const opc = (o, donde) => {
-      if (!o.nombre) err.push(`${donde}: falta escribir qué escoge el cliente (ej. “Tipo de papa”).`);
+      if (!o.nombre) err.push(`${donde}: una lista de “Lo que escoge el cliente” no tiene nombre (ej. “Carne”).`);
       if (!o.valores?.length) err.push(`${donde}: “${o.nombre || "una opción"}” no tiene opciones para escoger.`);
       (o.valores || []).forEach(v => {
         if (!v.nombre) err.push(`${donde}: hay una opción para escoger sin nombre en “${o.nombre || ""}”.`);
@@ -1006,7 +1129,7 @@
         (p.opciones || []).forEach(o => typeof o === "string" ? (!d.opcionesComunes?.[o] && err.push(`${n}: tiene una opción que ya no existe.`)) : opc(o, n));
       }));
     });
-    Object.values(d.opcionesComunes || {}).forEach(o => opc(o, "Opción compartida"));
+    Object.values(d.opcionesComunes || {}).forEach(o => opc(o, `Lista “${o.nombre || "sin nombre"}”`));
     d.bebidas.forEach(g => {
       if (!g.titulo) err.push("Hay un grupo de bebidas sin nombre.");
       if (!(g.precio > 0)) err.push(`Bebidas “${g.titulo || ""}”: falta el precio.`);
@@ -1076,6 +1199,7 @@
       data = JSON.parse(dec.decode(deB64(f.content))); sha = f.sha;
     }
     data.menu ||= []; data.bebidas ||= []; data.negocio ||= {}; data.hoteles ||= []; data.opcionesComunes ||= {};
+    unificarListas();
     $("#nombreUsuario").textContent = sesion.nombre || sesion.usuario;
     marcarCambio(false);
     mostrar("app");
