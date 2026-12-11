@@ -154,7 +154,7 @@
             {
               "nombre": "Festín Paisa",
               "precio": 29000,
-              "foto": "festin-paisa.jpg",
+              "foto": "festin-paisa.webp",
               "destacado": true,
               "etiqueta": "Especialidad",
               "descripcion": "Fríjoles, arroz, ensalada, arepa, huevo frito, chicharrón, chorizo, tajada de maduro, aguacate y la carne que elijas (cañón, pechuga, res o carne molida). La abundancia de nuestra tierra en un solo plato. ¿Te atreves a terminarlo?",
@@ -181,7 +181,7 @@
             {
               "nombre": "Típico Caribeño",
               "precio": 25000,
-              "foto": "tipico-caribeno.jpg",
+              "foto": "tipico-caribeno.webp",
               "destacado": true,
               "etiqueta": "Nuevo",
               "descripcion": "Consomé de pescado, tilapia frita, arroz con coco, patacón, ensalada, bebida y postre. El sabor de la costa servido completo, de la entrada al dulce."
@@ -227,7 +227,7 @@
             {
               "nombre": "Desayuno con Chorizo",
               "precio": 16000,
-              "foto": "desayuno-chorizo.jpg",
+              "foto": "desayuno-chorizo.webp",
               "opciones": [
                 "huevos-desayuno",
                 "adiciones-desayuno"
@@ -278,7 +278,7 @@
             {
               "nombre": "Desayuno con Morcilla",
               "precio": 15000,
-              "foto": "desayuno-morcilla.jpg",
+              "foto": "desayuno-morcilla.webp",
               "opciones": [
                 "huevos-desayuno",
                 "adiciones-desayuno"
@@ -349,7 +349,7 @@
             {
               "nombre": "Montaditos para 4",
               "precio": 14000,
-              "foto": "montaditos.jpg",
+              "foto": "montaditos.webp",
               "opciones": [
                 {
                   "nombre": "Base",
@@ -401,7 +401,7 @@
             {
               "nombre": "Volcán de Solomito (230 g)",
               "precio": 47000,
-              "foto": "volcan-solomito.jpg",
+              "foto": "volcan-solomito.webp",
               "etiqueta": "Plato estrella",
               "descripcion": "230 g de solomito bañados en licor de café, con tocineta y champiñones, sobre una cama de puré de papa gratinado. Nuestro plato estrella."
             },
@@ -417,7 +417,7 @@
             {
               "nombre": "Punta de Anca",
               "precio": 40000,
-              "foto": "punta-anca.jpg",
+              "foto": "punta-anca.webp",
               "opciones": [
                 "papa"
               ],
@@ -426,7 +426,7 @@
             {
               "nombre": "Costilla en Salsa BBQ de Bocadillo",
               "precio": 38000,
-              "foto": "costillas-bbq.jpg",
+              "foto": "costillas-bbq.webp",
               "opciones": [
                 "papa"
               ],
@@ -435,7 +435,7 @@
             {
               "nombre": "Pechuga a la Plancha",
               "precio": 35000,
-              "foto": "pechuga-plancha.jpg",
+              "foto": "pechuga-plancha.webp",
               "opciones": [
                 "papa"
               ],
@@ -444,7 +444,7 @@
             {
               "nombre": "Pechuga Gratinada",
               "precio": 40000,
-              "foto": "pechuga-gratinada.jpg",
+              "foto": "pechuga-gratinada.webp",
               "opciones": [
                 "papa"
               ],
@@ -462,7 +462,7 @@
             {
               "nombre": "Lengua en Salsa Criolla (250 g)",
               "precio": 34000,
-              "foto": "lengua-criolla.jpg",
+              "foto": "lengua-criolla.webp",
               "descripcion": "Lengua de res suavecita en salsa criolla casera, acompañada de ensalada, arepa y papa al vapor. Una receta tradicional que enamora."
             }
           ]
@@ -480,7 +480,7 @@
             {
               "nombre": "Carbonara Santa Sazón con Pechuga",
               "precio": 26000,
-              "foto": "carbonara-pechuga.jpg",
+              "foto": "carbonara-pechuga.webp",
               "opciones": [
                 "pasta"
               ],
@@ -489,7 +489,7 @@
             {
               "nombre": "Carbonara Santa Sazón con Salmón",
               "precio": 40000,
-              "foto": "carbonara-salmon.jpg",
+              "foto": "carbonara-salmon.webp",
               "opciones": [
                 "pasta"
               ],
@@ -498,7 +498,7 @@
             {
               "nombre": "Pasta Bolognesa",
               "precio": 28000,
-              "foto": "bolognesa.jpg",
+              "foto": "bolognesa.webp",
               "opciones": [
                 "pasta"
               ],
@@ -507,7 +507,7 @@
             {
               "nombre": "Pasta con Camarones",
               "precio": 40000,
-              "foto": "pasta-camarones.jpg",
+              "foto": "pasta-camarones.webp",
               "opciones": [
                 "pasta"
               ],
@@ -528,13 +528,13 @@
             {
               "nombre": "Salmón a la Plancha",
               "precio": 50000,
-              "foto": "salmon.jpg",
+              "foto": "salmon.webp",
               "descripcion": "Salmón a la plancha bañado en reducción de balsámico y miel, acompañado de puré de papa."
             },
             {
               "nombre": "Trucha en Salsa Marinera y Camarones",
               "precio": 43000,
-              "foto": "trucha-camarones.jpg",
+              "foto": "trucha-camarones.webp",
               "opciones": [
                 {
                   "nombre": "Acompañamiento",
@@ -555,7 +555,7 @@
             {
               "nombre": "Trucha al Ajillo",
               "precio": 30000,
-              "foto": "trucha-ajillo.jpg",
+              "foto": "trucha-ajillo.webp",
               "opciones": [
                 {
                   "nombre": "Acompañamiento",
@@ -576,7 +576,7 @@
             {
               "nombre": "Consomé de Bagre Santa Sazón",
               "precio": 15000,
-              "foto": "consome-bagre.jpg",
+              "foto": "consome-bagre.webp",
               "descripcion": "Consomé de bagre con leche de coco, receta de la casa. Calientico, cremoso y reconfortante."
             }
           ]
@@ -594,13 +594,13 @@
             {
               "nombre": "Sándwich de Pechuga Apanada",
               "precio": 23000,
-              "foto": "sandwich.jpg",
+              "foto": "sandwich.webp",
               "descripcion": "Pan artesanal con pechuga apanada, jamón, mozzarella derretida y salsa de la casa, con papas."
             },
             {
               "nombre": "Burrito de Res Desmechada",
               "precio": 23000,
-              "foto": "burrito.jpg",
+              "foto": "burrito.webp",
               "descripcion": "Burrito con carne de res desmechada jugosa, acompañado de papas a la francesa."
             },
             {
@@ -651,7 +651,7 @@
             {
               "nombre": "Cajita de Juli",
               "precio": 20000,
-              "foto": "cajita-chiquis.jpg",
+              "foto": "cajita-chiquis.webp",
               "descripcion": "Deditos de pechuga apanada con papitas fritas. Para que los más pequeños también disfruten."
             },
             {

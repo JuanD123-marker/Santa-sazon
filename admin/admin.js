@@ -223,6 +223,22 @@
     </div>`;
   }
 
+  /* Guarda la foto en WebP (más liviana) y una copia pequeña para las tarjetas.
+     Si el navegador no sabe hacer WebP (iPhone viejo), se usa JPG sin copia pequeña. */
+  function exportar(c) {
+    let url = c.toDataURL("image/webp", 0.8);
+    const webp = url.startsWith("data:image/webp");
+    if (!webp) url = c.toDataURL("image/jpeg", 0.82);
+    let mini = null;
+    if (webp) {
+      const k = Math.min(1, 640 / c.width);
+      const m = document.createElement("canvas"); m.width = Math.round(c.width * k); m.height = Math.round(c.height * k);
+      const mx = m.getContext("2d"); mx.imageSmoothingQuality = "high"; mx.drawImage(c, 0, 0, m.width, m.height);
+      mini = m.toDataURL("image/webp", 0.74).split(",")[1];
+    }
+    return { url, b64: url.split(",")[1], ext: webp ? "webp" : "jpg", mini };
+  }
+
   /* Ventana para encuadrar la foto (4:3, como se ve en la página). Devuelve null si cancela */
   async function recortar(file) {
     let img;
@@ -271,8 +287,7 @@
           const x = c.getContext("2d");
           x.fillStyle = "#fff"; x.fillRect(0, 0, outW, outH); x.imageSmoothingQuality = "high";
           x.drawImage(img, cx - sw / 2, cy - sh / 2, sw, sh, 0, 0, outW, outH);
-          const url = c.toDataURL("image/jpeg", 0.82);
-          fin({ url, b64: url.split(",")[1] });
+          fin(exportar(c));
         }]
       ];
       ev.forEach(([el, t, f]) => el.addEventListener(t, f, t === "wheel" ? { passive: false } : undefined));
@@ -289,10 +304,13 @@
       for (const [n, file] of files.entries()) {
         const r = await recortar(file);
         if (!r) continue;
-        const { url, b64 } = r;
+        const { url, b64, ext, mini } = r;
         aviso(files.length > 1 ? `Subiendo foto ${n + 1} de ${files.length}…` : "Subiendo foto…", "", 120000);
-        const nombre = `${slug(base) || "foto"}-${Date.now().toString(36)}.jpg`;
-        if (!local) await escribirArchivo(`img/${carpeta}/${nombre}`, b64, `Foto nueva: ${nombre}`);
+        const nombre = `${slug(base) || "foto"}-${Date.now().toString(36)}.${ext}`;
+        if (!local) {
+          await escribirArchivo(`img/${carpeta}/${nombre}`, b64, `Foto nueva: ${nombre}`);
+          if (mini && carpeta === "platos") await escribirArchivo(`img/${carpeta}/mini/${nombre}`, mini, `Foto nueva (pequeña): ${nombre}`);
+        }
         previas[nombre] = url;
         if (modo === "poner") poner(path, nombre);
         else poner(path, [...(obtener(path) || []), nombre]);
@@ -348,8 +366,11 @@
   }
   const estadoPlato = p => p.visible === false ? '<span class="estado estado--oculto">Oculto</span>'
     : agotadoTexto(p) ? `<span class="estado estado--agotado">${esc(agotadoTexto(p))}</span>` : "";
-  const fotoFila = (carpeta, f, icono = "i-plato") =>
-    `<span class="fila__foto"><svg class="i"><use href="#${icono}"/></svg>${f ? imgFoto(carpeta, f) : ""}</span>`;
+  const fotoFila = (carpeta, f, icono = "i-plato") => {
+    const mini = f && carpeta === "platos" && !previas[f] && /\.webp$/i.test(f) && !/^https?:/i.test(f);
+    return `<span class="fila__foto"><svg class="i"><use href="#${icono}"/></svg>${!f ? "" : mini
+      ? `<img src="../img/platos/mini/${esc(f)}" data-full="${esc(srcFoto(carpeta, f))}" alt="" loading="lazy">` : imgFoto(carpeta, f)}</span>`;
+  };
   const coincide = (...textos) => !busqueda || normal(textos.join(" ")).includes(normal(busqueda));
 
   /* =====================================================================
@@ -1457,7 +1478,11 @@
           const d = el.value.replace(/\D/g, ""); el.value = d ? Number(d).toLocaleString("es-CO") : "";
         }
       });
-      z.addEventListener("error", e => { if (e.target.tagName === "IMG") e.target.classList.add("rota"); }, true);
+      z.addEventListener("error", e => {
+        const im = e.target; if (im.tagName !== "IMG") return;
+        if (im.dataset.full && !im.src.endsWith(im.dataset.full.replace(/^\.\.\//, ""))) { im.src = im.dataset.full; return; }
+        im.classList.add("rota");
+      }, true);
       z.addEventListener("submit", e => { if (e.target.dataset.form) { e.preventDefault(); enviarFormulario(e.target); } });
     });
 
@@ -1540,6 +1565,9 @@
       if (!wa.test(s.whatsapp || "")) err.push(`Sede ${s.nombre || ""}: el WhatsApp debe ser 57 seguido del número, sin espacios (ej. 573001234567).`);
       if (!url(s.mapa)) err.push(`Sede ${s.nombre || ""}: el enlace de Google Maps debe empezar por https://`);
     });
+    const est = d.negocio.estadisticas || {};
+    if (est.umami && !/^[0-9a-f-]{36}$/i.test(est.umami)) err.push("Estadísticas: el código de Umami no está bien copiado (son 36 letras y números con guiones).");
+    if (est.enlace && !/^https:\/\//i.test(est.enlace)) err.push("Estadísticas: el enlace debe empezar por https://");
     const ids = new Set();
     (d.negocio.sedes || []).forEach(x => {
       if (ids.has(x.id)) err.push(`Hay dos sedes con el mismo código (${x.id}).`); ids.add(x.id);

@@ -47,6 +47,23 @@
     return sedes.length > 0 && sedes.every(s => SS.agotadoEn(it, s.id));
   }
 
+  /* Foto pequeña para las tarjetas (las .webp tienen una copia liviana en mini/) */
+  const fotoMini = f => !f || /^https?:\/\//i.test(f) || !/\.webp$/i.test(f) ? rutaFoto(RUTA_FOTOS, f || "") : RUTA_FOTOS + "mini/" + f;
+
+  /* ---------- Estadísticas (Umami: gratis, sin cookies y sin datos personales) ---------- */
+  const medir = (evento, datos = {}) => { try { window.umami?.track(evento, { sede: sedeActual()?.nombre || "Sin escoger", ...datos }); } catch { /* */ } };
+  const dm = (evento, datos = {}) => `data-medir="${esc(evento)}" data-medir-datos="${esc(JSON.stringify(datos))}"`;
+  function cargarEstadisticas() {
+    const id = NEGOCIO.estadisticas?.umami;
+    if (!/^[0-9a-f-]{36}$/i.test(id || "") || BORRADOR || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) return;
+    const sc = document.createElement("script");
+    sc.defer = true; sc.src = "https://cloud.umami.is/script.js"; sc.dataset.websiteId = id;
+    /* Si llegó por un QR o enlace con ?sede=, se anota apenas cargue */
+    const pedida = new URLSearchParams(location.search).get("sede");
+    if (pedida && sedeActual()) sc.addEventListener("load", () => medir("Llegó por QR o enlace"), { once: true });
+    document.head.appendChild(sc);
+  }
+
   /* Todas las fotos de un plato: la principal ("foto") + las extra ("fotos") */
   const fotosDe = p => [p.foto, ...(p.fotos || [])].filter(Boolean);
 
@@ -109,7 +126,7 @@
     return `
       <article class="${clases.join(" ")}" data-idx="${idx}" tabindex="0" role="button" aria-label="Ver ${esc(p.nombre)}">
         <div class="dish__media">
-          <img src="${RUTA_FOTOS}${esc(p.foto)}" alt="${esc(p.nombre)}" loading="lazy" decoding="async" width="800" height="600">
+          <img src="${esc(fotoMini(p.foto))}" data-full="${esc(rutaFoto(RUTA_FOTOS, p.foto || ""))}" alt="${esc(p.nombre)}" loading="lazy" decoding="async" width="800" height="600">
           <div class="placeholder"><svg class="icon"><use href="#i-plato"/></svg>Foto próximamente</div>
           ${p.etiqueta ? `<span class="tag">${esc(p.etiqueta)}</span>` : ""}
           ${fotosDe(p).length > 1 ? `<span class="photo-count" title="${fotosDe(p).length} fotos"><svg class="icon" aria-hidden="true"><use href="#i-camara"/></svg>${fotosDe(p).length}</span>` : ""}
@@ -174,9 +191,14 @@
 
     /* Foto que no existe → muestra el marcador "Foto próximamente" */
     $$("#secciones .dish__media img").forEach(img => {
-      const marcar = () => img.parentElement.classList.add("is-empty");
-      if (img.complete && img.naturalWidth === 0) marcar();
-      img.addEventListener("error", marcar, { once: true });
+      /* Si no hay foto pequeña se usa la grande; si tampoco hay, "Foto próximamente" */
+      const fallo = () => {
+        if (img.dataset.full && !img.src.endsWith(img.dataset.full)) { img.src = img.dataset.full; return; }
+        img.removeEventListener("error", fallo);
+        img.parentElement.classList.add("is-empty");
+      };
+      img.addEventListener("error", fallo);
+      if (img.complete && img.naturalWidth === 0 && img.getAttribute("src")) fallo();
     });
   }
 
@@ -217,15 +239,15 @@
         <p>${esc(s.telefono)}</p>
         ${horas(s).length ? `<ul class="hours">${horas(s).map(h => `<li><span>${esc(h.dias)}</span><strong>${esc(h.horas)}</strong></li>`).join("")}</ul>` : ""}
         <div class="info-card__actions">
-          <a class="chip chip--solid" href="${waLink(s.whatsapp, NEGOCIO.mensajePedido)}" target="_blank" rel="noopener">WhatsApp</a>
-          ${urlSegura(s.mapa) ? `<a class="chip" href="${esc(s.mapa)}" target="_blank" rel="noopener">Cómo llegar</a>` : ""}
+          <a class="chip chip--solid" href="${waLink(s.whatsapp, NEGOCIO.mensajePedido)}" target="_blank" rel="noopener" ${dm("Escribió por WhatsApp", { a: s.nombre, desde: "Sedes" })}>WhatsApp</a>
+          ${urlSegura(s.mapa) ? `<a class="chip" href="${esc(s.mapa)}" target="_blank" rel="noopener" ${dm("Sede: cómo llegar", { a: s.nombre })}>Cómo llegar</a>` : ""}
         </div>
       </article>`).join("");
     const redes = NEGOCIO.instagram ? `
       <article class="info-card info-card--slim">
         <h3>Síguenos</h3>
         <div class="info-card__actions">
-          <a class="chip" href="https://instagram.com/${esc(NEGOCIO.instagram)}" target="_blank" rel="noopener"><svg class="icon"><use href="#i-insta"/></svg>@${esc(NEGOCIO.instagram)}</a>
+          <a class="chip" href="https://instagram.com/${esc(NEGOCIO.instagram)}" target="_blank" rel="noopener" ${dm("Abrió Instagram")}><svg class="icon"><use href="#i-insta"/></svg>@${esc(NEGOCIO.instagram)}</a>
         </div>
       </article>` : "";
     $("#infoSedes").innerHTML = sedes + redes;
@@ -257,7 +279,7 @@
       const n = fotos.length;
       /* Una sola foto (la primera); al tocarla se abre la galería con todas */
       const foto = n
-        ? `<button type="button" class="stay__photo" data-hotel="${i}" data-foto="0" aria-label="Ver las ${n} fotos de ${esc(h.nombre)}">
+        ? `<button type="button" class="stay__photo" data-hotel="${i}" data-foto="0" aria-label="Ver las ${n} fotos de ${esc(h.nombre)}" ${dm("Hotel: vio fotos", { hotel: h.nombre })}>
              <img src="${esc(rutaFoto(RUTA_HOTELES, fotos[0]))}" alt="${esc(h.nombre)}" loading="lazy" decoding="async">
              <span class="placeholder"><svg class="icon"><use href="#i-camara"/></svg>Fotos próximamente</span>
              ${n > 1 ? `<span class="stay__count"><svg class="icon" aria-hidden="true"><use href="#i-camara"/></svg>${n} fotos</span>` : ""}
@@ -273,12 +295,12 @@
             ${h.servicios?.length ? `<ul class="stay__amenities">${h.servicios.map(s => `<li>${esc(s)}</li>`).join("")}</ul>` : ""}
             ${h.beneficio ? `<div class="stay__perk"><span>Beneficio Santa Sazón</span><strong>${esc(h.beneficio)}</strong></div>` : ""}
             <div class="stay__actions">
-              ${n ? `<button type="button" class="btn btn--gold btn--sm" data-hotel="${i}" data-foto="0"><svg class="icon" aria-hidden="true"><use href="#i-camara"/></svg> Ver fotos (${n})</button>` : ""}
+              ${n ? `<button type="button" class="btn btn--gold btn--sm" data-hotel="${i}" data-foto="0" ${dm("Hotel: vio fotos", { hotel: h.nombre })}><svg class="icon" aria-hidden="true"><use href="#i-camara"/></svg> Ver fotos (${n})</button>` : ""}
               ${h.whatsapp
-                ? `<a class="chip chip--solid" href="${waLink(h.whatsapp, "Hola, vengo de parte de Santa Sazón y quiero información para hospedarme.")}" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#i-whatsapp"/></svg>WhatsApp</a>`
+                ? `<a class="chip chip--solid" href="${waLink(h.whatsapp, "Hola, vengo de parte de Santa Sazón y quiero información para hospedarme.")}" target="_blank" rel="noopener" ${dm("Hotel: escribió por WhatsApp", { hotel: h.nombre })}><svg class="icon" aria-hidden="true"><use href="#i-whatsapp"/></svg>WhatsApp</a>`
                 : `<span class="chip chip--solid is-disabled" title="Número pendiente"><svg class="icon" aria-hidden="true"><use href="#i-whatsapp"/></svg>WhatsApp</span>`}
-              <a class="chip" href="${esc(urlSegura(h.mapa) || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${h.nombre} ${h.municipio || ""} Antioquia`)}`)}" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg>Cómo llegar</a>
-              ${urlSegura(h.web) ? `<a class="chip" href="${esc(h.web)}" target="_blank" rel="noopener">Ver hotel</a>` : ""}
+              <a class="chip" href="${esc(urlSegura(h.mapa) || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${h.nombre} ${h.municipio || ""} Antioquia`)}`)}" target="_blank" rel="noopener" ${dm("Hotel: cómo llegar", { hotel: h.nombre })}><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg>Cómo llegar</a>
+              ${urlSegura(h.web) ? `<a class="chip" href="${esc(h.web)}" target="_blank" rel="noopener" ${dm("Hotel: abrió su página", { hotel: h.nombre })}>Ver hotel</a>` : ""}
             </div>
           </div>
         </article>`;
@@ -328,7 +350,7 @@
   function initBuscador() {
     const input = $("#buscar");
     const vacio = $("#sinResultados");
-    let t;
+    let t, tMedir, ultimaBusqueda = "";
     input.addEventListener("input", () => {
       clearTimeout(t);
       t = setTimeout(() => {
@@ -345,6 +367,8 @@
         $$(".drinks__group").forEach(g => { g.hidden = !$$("li", g).some(li => !li.hidden); });
         $("#bebidas").hidden = !!q && !$$("#listaBebidas li").some(li => !li.hidden);
         vacio.hidden = visibles > 0;
+        clearTimeout(tMedir);
+        if (q.length >= 3) tMedir = setTimeout(() => { if (q !== ultimaBusqueda) { ultimaBusqueda = q; medir("Buscó", { texto: q, resultados: visibles }); } }, 1500);
       }, 120);
     });
   }
@@ -352,10 +376,10 @@
   /* ---------- WhatsApp ---------- */
   const waLink = (numero, texto) => `https://wa.me/${numero}?text=${encodeURIComponent(texto)}`;
 
-  function abrirSede(texto = NEGOCIO.mensajePedido, titulo = "¿A qué sede quieres escribir?") {
+  function abrirSede(texto = NEGOCIO.mensajePedido, titulo = "¿A qué sede quieres escribir?", evento = "Escribió por WhatsApp", desde = "Botón Pedir") {
     $("#sedeTitulo").textContent = titulo;
     $("#sedeOpciones").innerHTML = NEGOCIO.sedes.map(s =>
-      `<a class="btn btn--gold btn--block sede-btn" href="${waLink(s.whatsapp, texto)}" target="_blank" rel="noopener"><span>${esc(s.nombre)}</span>${estadoHTML(s, "open-state--btn")}</a>`).join("");
+      `<a class="btn btn--gold btn--block sede-btn" href="${waLink(s.whatsapp, texto)}" target="_blank" rel="noopener" ${dm(evento, { a: s.nombre, desde })}><span>${esc(s.nombre)}</span>${estadoHTML(s, "open-state--btn")}</a>`).join("");
     abrir($("#sede"));
   }
 
@@ -424,6 +448,11 @@
 
   function abrirDetalle(idx) {
     const p = platos[idx]; if (!p) return;
+    medir(p.seccion === "bebidas" ? "Vio una bebida" : "Vio un plato", {
+      plato: p.nombrePedido || p.nombre,
+      categoria: MENU.find(s => s.id === p.seccion)?.menu || (p.seccion === "bebidas" ? "Bebidas" : p.seccion),
+      estado: p.agotado ? "Agotado" : p.fuera ? "Fuera de horario" : "Disponible"
+    });
     detalle = { idx: Number(idx), cant: 1 };
     const dlg = $("#detalle");
     const media = $("#detalleMedia");
@@ -492,6 +521,7 @@
       const sel = leerSeleccion(p);
       const { unit, elegidas } = calcular(p, sel);
       agregarAlCarrito({ idx: detalle.idx, nombre: p.nombrePedido || p.nombre, sel, opciones: elegidas, unit, cant: detalle.cant });
+      medir("Agregó al pedido", { plato: p.nombrePedido || p.nombre, cantidad: detalle.cant, valor: unit * detalle.cant });
       $("#detalle").close();
       aviso(`${detalle.cant} × ${p.nombre} agregado al pedido`);
     });
@@ -618,6 +648,11 @@
         f.nota.value.trim() ? `Nota: ${f.nota.value.trim()}` : null
       ].filter(l => l != null).join("\n");
 
+      medir("Envió un pedido", {
+        a: sede.nombre, entrega: domicilio ? "Domicilio" : "Recoger", pago: f.pago.value,
+        total: totalCarrito(), productos: unidades(),
+        platos: carrito.map(it => `${it.cant} ${it.nombre}`).join(", ").slice(0, 400)
+      });
       window.open(waLink(sede.whatsapp, texto), "_blank", "noopener");
     });
 
@@ -681,7 +716,7 @@
         ${a.texto ? `<span class="promo__text">${esc(a.texto)}</span>` : ""}
         ${idx >= 0 ? `<span class="promo__cta">Ver y pedir →</span>` : ""}`;
       return idx >= 0
-        ? `<button type="button" class="promo" data-promo="${idx}">${cuerpo}</button>`
+        ? `<button type="button" class="promo" data-promo="${idx}" data-titulo="${esc(a.titulo || a.texto || "")}">${cuerpo}</button>`
         : `<div class="promo">${cuerpo}</div>`;
     }).join("");
   }
@@ -699,16 +734,18 @@
   /* ---------- Eventos de la página ---------- */
   function initEventos() {
     document.addEventListener("click", e => {
+      const m = e.target.closest("[data-medir]");
+      if (m) { let d = {}; try { d = JSON.parse(m.dataset.medirDatos || "{}"); } catch { /* */ } medir(m.dataset.medir, d); }
       if (e.target.closest("[data-pedir]")) { abrirSede(); return; }
-      const bs = e.target.closest("[data-sede]"); if (bs) { escogerSede(bs.dataset.sede); return; }
-      const promo = e.target.closest("[data-promo]"); if (promo) { abrirDetalle(promo.dataset.promo); return; }
+      const bs = e.target.closest("[data-sede]"); if (bs) { escogerSede(bs.dataset.sede); medir("Escogió sede"); return; }
+      const promo = e.target.closest("[data-promo]"); if (promo) { medir("Tocó un aviso", { aviso: promo.dataset.titulo || "" }); abrirDetalle(promo.dataset.promo); return; }
       const fotoHotel = e.target.closest("[data-hotel]");
       if (fotoHotel) {
         const h = HOTELES[fotoHotel.dataset.hotel];
         if (h) abrirGaleria(h.nombre, h.fotos || [], RUTA_HOTELES, Number(fotoHotel.dataset.foto) || 0);
         return;
       }
-      if (e.target.closest("[data-cotizar]")) { abrirSede(NEGOCIO.eventos.mensaje, "¿Con qué sede quieres cotizar?"); return; }
+      if (e.target.closest("[data-cotizar]")) { abrirSede(NEGOCIO.eventos.mensaje, "¿Con qué sede quieres cotizar?", "Cotizó un evento", "Eventos"); return; }
       const card = e.target.closest(".dish, .drink");
       if (card) abrirDetalle(card.dataset.idx);
     });
@@ -770,6 +807,7 @@
     document.body.classList.add("is-preview");
     document.body.insertAdjacentHTML("afterbegin", `<div class="preview-bar">Vista previa · así se verá cuando publiques. Los clientes todavía no lo ven.</div>`);
   }
+  cargarEstadisticas();
   renderMenu();
   renderBebidas();
   renderSedeBar();

@@ -12,48 +12,51 @@ ESTRUCTURA
   img/platos/       Fotos de los platos
 
 FOTOS DE LOS PLATOS
-  Guárdalas en img/platos/ con EXACTAMENTE estos nombres (minúscula, sin tildes, .jpg).
+  LO MÁS FÁCIL: súbelas desde el panel (abre el plato → "Subir foto"). El panel la
+  encuadra, la vuelve liviana (formato WebP) y crea la copia pequeña de la tarjeta.
+  A mano: guárdalas en img/platos/ con EXACTAMENTE estos nombres (minúscula, sin tildes).
+  Las que ya están se guardaron en .webp, con una copia pequeña en img/platos/mini/.
   Recomendado: horizontales (4:3), 1200 px de ancho, máximo 250 KB cada una.
   Si falta una foto, esa tarjeta muestra "Foto próximamente".
 
-  festin-paisa.jpg             Festín Paisa
-  tipico-caribeno.jpg          Típico Caribeño
+  festin-paisa.webp             Festín Paisa
+  tipico-caribeno.webp          Típico Caribeño
   mondongo.jpg                 Mondongo   ← FALTA
   sancocho.jpg                 Sancocho de Morrillo y Espinazo   ← FALTA
   desayuno-chicharron.jpg      Desayuno con Chicharrón   ← FALTA
-  desayuno-chorizo.jpg         Desayuno con Chorizo
+  desayuno-chorizo.webp         Desayuno con Chorizo
   desayuno-res.jpg             Desayuno con Carne de Res   ← FALTA
   desayuno-pechuga.jpg         Desayuno con Pechuga   ← FALTA
   desayuno-cerdo.jpg           Desayuno con Cañón   ← FALTA
-  desayuno-morcilla.jpg        Desayuno con Morcilla
+  desayuno-morcilla.webp        Desayuno con Morcilla
   huevos-jamon.jpg             Huevos al Gusto   ← FALTA
   omelette.jpg                 Omelette con Jamón y Mozzarella   ← FALTA
-  montaditos.jpg               Montaditos para 4
+  montaditos.webp               Montaditos para 4
   deditos-queso.jpg            Deditos de Queso para 4   ← FALTA
   queso-mora.jpg               Queso Crema con Mermelada de Mora   ← FALTA
   queso-uchuva.jpg             Queso Crema con Mermelada de Uchuva   ← FALTA
-  volcan-solomito.jpg          Volcán de Solomito (230 g)
+  volcan-solomito.webp          Volcán de Solomito (230 g)
   churrasco.jpg                Churrasco   ← FALTA
-  punta-anca.jpg               Punta de Anca
-  costillas-bbq.jpg            Costilla en Salsa BBQ de Bocadillo
-  pechuga-plancha.jpg          Pechuga a la Plancha
-  pechuga-gratinada.jpg        Pechuga Gratinada
+  punta-anca.webp               Punta de Anca
+  costillas-bbq.webp            Costilla en Salsa BBQ de Bocadillo
+  pechuga-plancha.webp          Pechuga a la Plancha
+  pechuga-gratinada.webp        Pechuga Gratinada
   canon-cerdo.jpg              Cañón a la Plancha   ← FALTA
-  lengua-criolla.jpg           Lengua en Salsa Criolla (250 g)
-  carbonara-pechuga.jpg        Carbonara Santa Sazón con Pechuga
-  carbonara-salmon.jpg         Carbonara Santa Sazón con Salmón
-  bolognesa.jpg                Pasta Bolognesa
-  pasta-camarones.jpg          Pasta con Camarones
-  salmon.jpg                   Salmón a la Plancha
-  trucha-camarones.jpg         Trucha en Salsa Marinera y Camarones
-  trucha-ajillo.jpg            Trucha al Ajillo
-  consome-bagre.jpg            Consomé de Bagre Santa Sazón
-  sandwich.jpg                 Sándwich de Pechuga Apanada
-  burrito.jpg                  Burrito de Res Desmechada
+  lengua-criolla.webp           Lengua en Salsa Criolla (250 g)
+  carbonara-pechuga.webp        Carbonara Santa Sazón con Pechuga
+  carbonara-salmon.webp         Carbonara Santa Sazón con Salmón
+  bolognesa.webp                Pasta Bolognesa
+  pasta-camarones.webp          Pasta con Camarones
+  salmon.webp                   Salmón a la Plancha
+  trucha-camarones.webp         Trucha en Salsa Marinera y Camarones
+  trucha-ajillo.webp            Trucha al Ajillo
+  consome-bagre.webp            Consomé de Bagre Santa Sazón
+  sandwich.webp                 Sándwich de Pechuga Apanada
+  burrito.webp                  Burrito de Res Desmechada
   chuzo-pollo.jpg              Chuzo de Pollo   ← FALTA
   mini-arepitas.jpg            Mini Arepitas Rellenas   ← FALTA
   montaditos-tardear.jpg       Montaditos de Chicharrón o Chorizo   ← FALTA
-  cajita-chiquis.jpg           Cajita de Juli
+  cajita-chiquis.webp           Cajita de Juli
   pasta-mati.jpg               Pasta Mati   ← FALTA
   pasta-santico.jpg            Pasta Santico   ← FALTA
 
@@ -92,6 +95,11 @@ PANEL DE ADMINISTRACIÓN (la forma fácil de cambiar el menú)
   Los cambios quedan en borrador hasta tocar "Publicar". Salen en la página en 1 o 2 minutos.
   Con el botón "Ver" (el ojo) se ve cómo queda la página antes de publicar.
   Al subir una foto se puede encuadrar (mover y acercar) antes de subirla.
+
+ESTADÍSTICAS (pendiente)
+  La página ya tiene marcados los puntos que se van a medir (platos vistos, pedidos
+  enviados, sedes, búsquedas, hoteles…), pero está APAGADO. Se encenderá con las
+  estadísticas propias de Santa Sazón (en la cuenta de Cloudflare del restaurante).
 
 SEDES EN LA PÁGINA
   El cliente escoge su sede arriba del menú (queda guardada). Ve "Abierto / Cerrado",
