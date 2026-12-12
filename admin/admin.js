@@ -324,6 +324,10 @@
           const x = c.getContext("2d");
           x.fillStyle = "#fff"; x.fillRect(0, 0, outW, outH); x.imageSmoothingQuality = "high";
           x.drawImage(img, cx - sw / 2, cy - sh / 2, sw, sh, 0, 0, outW, outH);
+          if (outW < 800 && !confirm(`Esta foto es pequeña (${outW} × ${outH} px) y se verá borrosa en pantallas grandes.\n\n`
+            + "Lo ideal es una de al menos 1000 px de ancho: pídela al hotel o al fotógrafo, o descárgala en tamaño original (no una captura de pantalla).\n"
+            + (zoom > 1 ? "Tip: la acercaste; aléjala un poco para que quede más grande.\n" : "")
+            + "\n¿Usarla de todas formas?")) return;
           fin(exportar(c));
         }]
       ];

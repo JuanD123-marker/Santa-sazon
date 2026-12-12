@@ -397,8 +397,13 @@ main { position: relative; }
 .gallery__head span { font-size: .85rem; color: rgba(255, 251, 245, .65); }
 .gallery__close { width: 42px; height: 42px; flex-shrink: 0; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .25); background: none; color: #fff; font-size: 1.6rem; line-height: 1; }
 .gallery__stage { flex: 1; min-height: 0; }
-.gallery .carousel__slide { background: none; display: grid; place-items: center; }
-.gallery .carousel__slide img { object-fit: contain; }
+.gallery .carousel__slide { background: none; display: grid; place-items: center; overflow: hidden; }
+.carousel__fondo { display: none; }
+.gallery .carousel__fondo { /* la misma foto, difuminada, llena los bordes */
+  display: block; position: absolute; inset: -40px; background-position: center; background-size: cover; background-repeat: no-repeat;
+  filter: blur(28px) brightness(.45) saturate(1.2); transform: scale(1.1);
+}
+.gallery .carousel__slide img { position: relative; object-fit: contain; border-radius: 6px; box-shadow: 0 20px 60px -20px rgba(0, 0, 0, .8); }
 .gallery .carousel__dots { display: none; }
 .gallery__thumbs { display: flex; gap: 8px; overflow-x: auto; padding: 12px 18px calc(14px + env(safe-area-inset-bottom)); scrollbar-width: none; }
 .gallery__thumbs:empty { display: none; }

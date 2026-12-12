@@ -76,6 +76,7 @@
         <div class="carousel__track">
           ${fotos.map((f, i) => `
             <div class="carousel__slide">
+              <span class="carousel__fondo" style="background-image:url('${esc(rutaFoto(ruta, f))}')" aria-hidden="true"></span>
               <img src="${esc(rutaFoto(ruta, f))}" alt="${esc(alt)}${varias ? ` · foto ${i + 1}` : ""}" decoding="async" ${i ? 'loading="lazy"' : ""}>
               <div class="placeholder"><svg class="icon"><use href="#i-plato"/></svg>Foto próximamente</div>
             </div>`).join("")}
@@ -97,6 +98,12 @@
       const marcar = () => s.classList.add("is-empty");
       if (img.complete && img.naturalWidth === 0) marcar();
       img.addEventListener("error", marcar, { once: true });
+      /* En pantalla completa no se agranda una foto más de 1,5 veces su tamaño real:
+         así una foto pequeña no se ve borrosa (el fondo se llena con la misma foto difuminada) */
+      if (root.closest(".gallery")) {
+        const tope = () => { if (img.naturalWidth) { img.style.maxWidth = img.naturalWidth * 1.5 + "px"; img.style.maxHeight = img.naturalHeight * 1.5 + "px"; } };
+        if (img.complete) tope(); else img.addEventListener("load", tope, { once: true });
+      }
     });
     const actual = () => Math.round(track.scrollLeft / (track.clientWidth || 1));
     const ir = (i, suave = true) => track.scrollTo({ left: i * track.clientWidth, behavior: suave ? "smooth" : "auto" });
