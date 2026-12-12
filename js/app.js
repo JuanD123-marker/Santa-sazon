@@ -319,12 +319,13 @@
           ${foto}
           <div class="stay__body">
             <p class="stay__kicker"><span class="stay__num">${String(i + 1).padStart(2, "0")}</span><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg>${esc(h.municipio || "")}</p>
-            <h3 class="stay__name">${esc(h.nombre)}</h3>
-            ${h.descripcion ? `<p class="stay__desc">${esc(h.descripcion)}</p>` : ""}
+            <h3 class="stay__name ${h.nombre.length > 22 ? "stay__name--largo" : ""}">${esc(h.nombre)}</h3>
+            ${h.descripcion ? `<p class="stay__desc">${esc(h.descripcion)}</p>${h.descripcion.length > 150 ? `<button type="button" class="stay__mas" data-leer-mas aria-expanded="false">Ver más</button>
+              <div class="stay__todo" hidden><p class="stay__kicker">Sobre el hotel</p><h4>${esc(h.nombre)}</h4><p>${esc(h.descripcion)}</p>
+                <button type="button" class="btn btn--gold btn--sm" data-leer-mas>Cerrar</button></div>` : ""}` : ""}
             ${h.servicios?.length ? `<ul class="stay__amenities">${h.servicios.map(s => `<li>${esc(s)}</li>`).join("")}</ul>` : ""}
             ${h.beneficio ? `<div class="stay__perk"><span>Beneficio Santa Sazón</span><strong>${esc(h.beneficio)}</strong></div>` : ""}
             <div class="stay__actions">
-              ${n ? `<button type="button" class="btn btn--gold btn--sm" data-hotel="${i}" data-foto="0" ${dm("Hotel: vio fotos", { hotel: h.nombre })}><svg class="icon" aria-hidden="true"><use href="#i-camara"/></svg> Ver fotos (${n})</button>` : ""}
               ${h.whatsapp
                 ? `<a class="chip chip--solid" href="${waLink(h.whatsapp, "Hola, vengo de parte de Santa Sazón y quiero información para hospedarme.")}" target="_blank" rel="noopener" ${dm("Hotel: escribió por WhatsApp", { hotel: h.nombre })}><svg class="icon" aria-hidden="true"><use href="#i-whatsapp"/></svg>WhatsApp</a>`
                 : `<span class="chip chip--solid is-disabled" title="Número pendiente"><svg class="icon" aria-hidden="true"><use href="#i-whatsapp"/></svg>WhatsApp</span>`}
@@ -784,6 +785,13 @@
       if (fotoHotel) {
         const h = HOTELES[fotoHotel.dataset.hotel];
         if (h) abrirGaleria(h.nombre, h.fotos || [], RUTA_HOTELES, Number(fotoHotel.dataset.foto) || 0);
+        return;
+      }
+      const lm = e.target.closest("[data-leer-mas]");
+      if (lm) {
+        const card = lm.closest(".stay"), todo = $(".stay__todo", card), abrir = todo.hidden;
+        todo.hidden = !abrir; $(".stay__mas", card).setAttribute("aria-expanded", abrir);
+        if (abrir) { todo.scrollTop = 0; $("button", todo).focus(); } else $(".stay__mas", card).focus();
         return;
       }
       if (e.target.closest("[data-cotizar]")) { abrirSede(NEGOCIO.eventos.mensaje, "¿Con qué sede quieres cotizar?", "Cotizó un evento", "Eventos"); return; }
