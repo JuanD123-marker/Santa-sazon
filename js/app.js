@@ -98,12 +98,6 @@
       const marcar = () => s.classList.add("is-empty");
       if (img.complete && img.naturalWidth === 0) marcar();
       img.addEventListener("error", marcar, { once: true });
-      /* En pantalla completa no se agranda una foto más de 1,5 veces su tamaño real:
-         así una foto pequeña no se ve borrosa (el fondo se llena con la misma foto difuminada) */
-      if (root.closest(".gallery")) {
-        const tope = () => { if (img.naturalWidth) { img.style.maxWidth = img.naturalWidth * 1.5 + "px"; img.style.maxHeight = img.naturalHeight * 1.5 + "px"; } };
-        if (img.complete) tope(); else img.addEventListener("load", tope, { once: true });
-      }
     });
     const actual = () => Math.round(track.scrollLeft / (track.clientWidth || 1));
     const ir = (i, suave = true) => track.scrollTo({ left: i * track.clientWidth, behavior: suave ? "smooth" : "auto" });
@@ -188,7 +182,7 @@
       const hz = SS.categoriaDisponible(sec);
       const grupos = sec.grupos.map(g => {
         const items = g.platos.map(p => { platos.push({ ...prepararPlato(p, sec), seccion: sec.id }); return tarjeta(platos[platos.length - 1], platos.length - 1); }).join("");
-        const cols = g.platos[0]?.destacado ? "grid grid--featured" : (g.platos.length >= 5 ? "grid grid--3" : "grid");
+        const cols = "grid grid--3"; // todas las tarjetas del mismo tamaño
         return `
           <div class="group">
             ${g.subtitulo ? `<h3 class="group__title">${esc(g.subtitulo)}</h3>` : ""}
@@ -219,7 +213,7 @@
               <h2 class="section-head__title">Promociones de hoy</h2>
               <div class="divider" aria-hidden="true"><span>✦</span></div>
             </header>
-            <div class="grid ${enPromo.length >= 3 ? "grid--3" : ""}">${enPromo.map(([p, i]) => tarjeta({ ...p, destacado: false }, i)).join("")}</div>
+            <div class="grid grid--3">${enPromo.map(([p, i]) => tarjeta({ ...p, destacado: false }, i)).join("")}</div>
           </div>
         </section>`;
     $("#secciones").innerHTML = promos + html;

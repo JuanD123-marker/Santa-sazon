@@ -735,7 +735,7 @@
       <div class="bloque">
         ${interruptoresHay(path)}
         ${interruptor("Mostrar en la página", "Apágalo para esconderlo sin borrarlo.", path + ".visible", true)}
-        ${interruptor("Plato destacado", "Se ve en una tarjeta más grande.", path + ".destacado")}
+        ${interruptor("Plato destacado", "Se ve con un borde dorado para que resalte.", path + ".destacado")}
       </div>
       <div class="bloque">
         <h3>Íconos <small>Opcional. Salen debajo del nombre.</small></h3>

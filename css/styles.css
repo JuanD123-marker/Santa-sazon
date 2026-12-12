@@ -226,7 +226,8 @@ main { position: relative; }
 
 .dish__body { display: flex; flex-direction: column; flex: 1; padding: 18px 20px 20px; }
 .dish__name { font-family: var(--serif); font-size: 1.45rem; font-weight: 700; line-height: 1.15; color: var(--vino-700); }
-.dish__desc { flex: 1; margin-top: 8px; font-size: .92rem; color: var(--texto); }
+.dish__desc { flex: 1; margin-top: 8px; font-size: .92rem; color: var(--texto);
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; align-self: stretch; }
 .dish__footer { display: flex; align-items: center; justify-content: space-between; margin-top: 16px; padding-top: 14px; border-top: 1px dashed rgba(201, 162, 75, .55); }
 .price { font-family: var(--serif); font-size: 1.55rem; font-weight: 700; color: var(--oro-700); line-height: 1; }
 .price--soon { font-family: var(--sans); font-size: .85rem; font-weight: 600; color: var(--texto); }
@@ -241,15 +242,6 @@ main { position: relative; }
   .dish:hover .dish__media img { transform: scale(1.05); }
 }
 
-/* Especialidades: tarjeta grande */
-.grid--featured { gap: 24px; }
-.dish--featured .dish__name { font-size: 1.9rem; }
-.dish--featured:nth-child(even) { color: var(--crema-50); background-color: var(--vino-700); background-image: var(--textura), radial-gradient(120% 90% at 0% 0%, var(--vino-600), var(--vino-800)); border-color: rgba(235, 208, 143, .35); }
-.dish--featured:nth-child(even)::after { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12); }
-.dish--featured:nth-child(even) .dish__name { color: var(--crema-50); }
-.dish--featured:nth-child(even) .dish__desc, .dish--featured:nth-child(even) .price--soon { color: rgba(255, 251, 245, .78); }
-.dish--featured:nth-child(even) .price small { color: rgba(255, 251, 245, .7); }
-.dish--featured:nth-child(even) .dish__footer { border-color: rgba(235, 208, 143, .35); }
 
 /* ---------- 8. Bebidas ---------- */
 .drinks { position: relative; margin-top: 64px; padding: 88px 0 104px; color: var(--crema-50); }
@@ -403,7 +395,11 @@ main { position: relative; }
   display: block; position: absolute; inset: -40px; background-position: center; background-size: cover; background-repeat: no-repeat;
   filter: blur(28px) brightness(.45) saturate(1.2); transform: scale(1.1);
 }
-.gallery .carousel__slide img { position: relative; object-fit: contain; border-radius: 6px; box-shadow: 0 20px 60px -20px rgba(0, 0, 0, .8); }
+/* Marco fijo: todas las fotos del mismo tamaño (4:3), como las que sube el panel */
+.gallery .carousel__slide img {
+  position: relative; width: min(94vw, 1100px, calc((100dvh - 190px) * 4 / 3)); height: auto; aspect-ratio: 4 / 3;
+  object-fit: cover; border-radius: 10px; box-shadow: 0 20px 60px -20px rgba(0, 0, 0, .8);
+}
 .gallery .carousel__dots { display: none; }
 .gallery__thumbs { display: flex; gap: 8px; overflow-x: auto; padding: 12px 18px calc(14px + env(safe-area-inset-bottom)); scrollbar-width: none; }
 .gallery__thumbs:empty { display: none; }
@@ -549,12 +545,6 @@ body.has-cart .footer { padding-bottom: 170px; }
   .sheet { margin: auto; border-radius: var(--r-lg); }
 }
 @media (min-width: 800px) {
-  .dish--featured { flex-direction: row; grid-column: 1 / -1; }
-  .dish--featured:nth-child(even) { flex-direction: row-reverse; }
-  .dish--featured .dish__media { flex: 1.15; aspect-ratio: auto; min-height: 340px; }
-  .dish--featured .dish__body { flex: 1; padding: 34px; justify-content: center; }
-  .dish--featured .dish__desc { flex: 0; font-size: 1rem; }
-  .dish--featured .dish__name { font-size: 2.3rem; }
   .info-grid { grid-template-columns: repeat(3, 1fr); }
   .hero__content { padding: 70px 18px 120px; }
 }
@@ -616,10 +606,12 @@ body.has-cart .footer { padding-bottom: 170px; }
 .dish__promo { margin-top: 8px; padding: 6px 10px; border-radius: 10px; background: #FDEBE7; color: #9C2316; font-size: .8rem; font-weight: 700; line-height: 1.35; }
 .dish__promo--luego { background: #FBF3E2; color: var(--oro-700); }
 .dish--promo { box-shadow: 0 0 0 2px rgba(210, 67, 47, .55), 0 18px 36px -22px rgba(120, 20, 10, .5); }
-.dish--featured:nth-child(even) .price--promo { color: #FFB4A6; }
-.dish--featured:nth-child(even) .price--promo s { color: rgba(255, 251, 245, .7); }
-.dish--featured:nth-child(even) .dish__promo { background: rgba(255, 224, 168, .15); color: #FFE0A8; }
 .icono-plato--promo { background: #FDEBE7 !important; color: #9C2316 !important; border-color: #F3B9AE !important; }
 .cart-item__promo { font-style: normal; font-size: .72rem; font-weight: 800; color: #B3261E; background: #FDEBE7; padding: 2px 7px; border-radius: 99px; margin-left: 4px; white-space: nowrap; }
 .section--promos { background: linear-gradient(180deg, #FDF0EA 0%, transparent 100%); }
 .section--promos .section-head__kicker { color: #B3261E; }
+
+/* Todas las tarjetas iguales; el plato destacado solo lleva borde dorado */
+.dish--featured { box-shadow: 0 0 0 2px var(--oro-500), var(--sombra-1, 0 10px 30px -18px rgba(0,0,0,.4)); }
+.dish--featured.dish--promo { box-shadow: 0 0 0 2px rgba(210, 67, 47, .55), 0 18px 36px -22px rgba(120, 20, 10, .5); }
+.grid--3 { grid-auto-rows: 1fr; }
