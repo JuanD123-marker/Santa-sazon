@@ -871,28 +871,23 @@
       "mapa": "https://www.google.com/maps/place/HOTEL+BOUTIQUE+SAGRADO+CORAZON/@5.7927195,-75.4293201,881m/data=!3m2!1e3!4b1!4m9!3m8!1s0x8e46ebde9ddc5cb1:0xe43f08693435a12a!5m2!4m1!1i2!8m2!3d5.7927195!4d-75.4267452!16s%2Fg%2F11yc99hx4f?entry=ttu&g_ep=EgoyMDI2MTIwOS4wIKXMDSoASAFQAw%3D%3D"
     },
     {
-      "nombre": "Hotel aliado 2 (ejemplo)",
+      "nombre": "La ramada",
       "municipio": "Abejorral",
-      "descripcion": "Aquí va una descripción corta del hotel: qué lo hace especial, qué tan cerca está del restaurante y para quién es ideal.",
+      "descripcion": "La Ramada se encuentra en Abejorral y ofrece alojamiento con restaurante, wifi gratis, servicio de habitaciones y mostrador de información turística.",
       "servicios": [
         "Wifi",
-        "Habitaciones familiares",
-        "Vista al pueblo"
+        "Habitaciones familiares"
       ],
       "beneficio": "Aquí va el beneficio del convenio para nuestros clientes",
-      "fotos": []
-    },
-    {
-      "nombre": "Hotel aliado 3 (ejemplo)",
-      "municipio": "Itagüí",
-      "descripcion": "Aquí va una descripción corta del hotel: qué lo hace especial, qué tan cerca está del restaurante y para quién es ideal.",
-      "servicios": [
-        "Wifi",
-        "Parqueadero",
-        "Cerca al Mall Suramérica"
+      "fotos": [
+        "hotel-aliado-2-ejemplo-mxjnfccy.webp",
+        "hotel-aliado-2-ejemplo-mxjnfhdo.webp",
+        "hotel-aliado-2-ejemplo-mxjnff9n.webp",
+        "hotel-aliado-2-ejemplo-mxjnfk8r.webp"
       ],
-      "beneficio": "Aquí va el beneficio del convenio para nuestros clientes",
-      "fotos": []
+      "mapa": "https://www.google.com/maps/place/Hotel+y+Operador+Tur%C3%ADstico:+La+Ramada+Abejorral,+Guesthouse.+Tranquilidad+y+experiencias+en+un+solo+lugar./@5.7921782,-75.4292377,881m/data=!3m1!1e3!4m9!3m8!1s0x8e46e9aaddd54471:0xdac31e9ee1de9866!5m2!4m1!1i2!8m2!3d5.7921782!4d-75.4266628!16s%2Fg%2F11f66tc2fj?entry=ttu&g_ep=EgoyMDI2MTIwOS4wIKXMDSoASAFQAw%3D%3D",
+      "web": "https://www.instagram.com/laramada_abejorral/",
+      "whatsapp": "573177338875"
     }
   ]
 }
